@@ -1,200 +1,106 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Search,
-  MapPin,
-  ChevronDown,
-  ArrowRight,
-  ArrowDown,
-  Shield,
-  Zap,
-  Globe,
-  TrendingUp,
-  GraduationCap,
-  Briefcase,
-  Laptop,
-  BarChart2,
-  Star,
-  MessageCircle,
+  Search, MapPin, ChevronDown, ArrowRight, ArrowDown,
+  Shield, Zap, Globe, TrendingUp,
+  GraduationCap, Briefcase, Laptop, BarChart2, Star, MessageCircle,
 } from 'lucide-react';
 
-// ── Popular search tags ───────────────────────────────────────────────────────
-const POPULAR_SEARCHES = ['Scholarships', 'Government Jobs', 'Internships', 'Training Programs', 'Study Abroad'];
+const POPULAR = ['Scholarships', 'Government Jobs', 'Internships', 'Training Programs', 'Study Abroad'];
+const LOCATIONS = ['All Pakistan', 'Punjab', 'Sindh', 'KPK', 'Balochistan', 'Islamabad', 'AJK', 'Gilgit-Baltistan'];
 
-// ── Location options ──────────────────────────────────────────────────────────
-const LOCATIONS = [
-  'All Pakistan',
-  'Punjab',
-  'Sindh',
-  'KPK',
-  'Balochistan',
-  'Islamabad',
-  'AJK',
-  'Gilgit-Baltistan',
-];
-
-// ── Feature pillars ───────────────────────────────────────────────────────────
 const FEATURES = [
-  {
-    icon: <Shield size={28} />,
-    title: 'Verified Opportunities',
-    subtitle: 'Trusted and authentic sources',
-    color: '#6366F1',
-  },
-  {
-    icon: <Zap size={28} />,
-    title: 'AI-Powered Guidance',
-    subtitle: 'Get personalized advice',
-    color: '#F59E0B',
-  },
-  {
-    icon: <Globe size={28} />,
-    title: 'Multilingual Support',
-    subtitle: 'Pashto · Urdu · English',
-    color: '#3B82F6',
-  },
-  {
-    icon: <TrendingUp size={28} />,
-    title: 'Build a Better Future',
-    subtitle: 'Your growth, our mission',
-    color: '#10B981',
-  },
+  { icon: Shield, label: 'Verified Opportunities', sub: 'Trusted and authentic sources', color: '#6366F1' },
+  { icon: Zap,    label: 'AI-Powered Guidance',    sub: 'Get personalized advice',       color: '#FBBF24' },
+  { icon: Globe,  label: 'Multilingual Support',   sub: 'Pashto · Urdu · English',      color: '#3B82F6' },
+  { icon: TrendingUp, label: 'Build a Better Future', sub: 'Your growth, our mission',  color: '#10B981' },
 ];
 
-// ── Opportunity categories ────────────────────────────────────────────────────
-const CATEGORIES = [
-  {
-    icon: <GraduationCap size={32} />,
-    title: 'Scholarships',
-    subtitle: 'Fund your education',
-    color: '#6366F1',
-    bg: '#EEF2FF',
-  },
-  {
-    icon: <Briefcase size={32} />,
-    title: 'Internships',
-    subtitle: 'Gain experience',
-    color: '#F59E0B',
-    bg: '#FFFBEB',
-  },
-  {
-    icon: <Laptop size={32} />,
-    title: 'Jobs',
-    subtitle: 'Find your career',
-    color: '#3B82F6',
-    bg: '#EFF6FF',
-  },
-  {
-    icon: <BarChart2 size={32} />,
-    title: 'Training Programs',
-    subtitle: 'Develop new skills',
-    color: '#10B981',
-    bg: '#ECFDF5',
-  },
-  {
-    icon: <Star size={32} />,
-    title: 'Other Opportunities',
-    subtitle: 'Explore more',
-    color: '#F59E0B',
-    bg: '#FFFBEB',
-  },
+const CATS = [
+  { Icon: GraduationCap, label: 'Scholarships',       sub: 'Fund your education', iconBg: '#EEF2FF', iconColor: '#4F46E5' },
+  { Icon: Briefcase,     label: 'Internships',         sub: 'Gain experience',     iconBg: '#FFF7ED', iconColor: '#EA580C' },
+  { Icon: Laptop,        label: 'Jobs',                sub: 'Find your career',    iconBg: '#EFF6FF', iconColor: '#2563EB' },
+  { Icon: BarChart2,     label: 'Training Programs',   sub: 'Develop new skills',  iconBg: '#ECFDF5', iconColor: '#059669' },
+  { Icon: Star,          label: 'Other Opportunities', sub: 'Explore more',        iconBg: '#FEFCE8', iconColor: '#D97706' },
 ];
 
-// ── Main Component ────────────────────────────────────────────────────────────
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [query, setQuery]       = useState('');
   const [location, setLocation] = useState('All Pakistan');
-  const [locationOpen, setLocationOpen] = useState(false);
+  const [locOpen, setLocOpen]   = useState(false);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    // Connect to search when Phase 02 is implemented
-    if (searchQuery.trim()) {
-      console.log('Searching for:', searchQuery, 'in', location);
-    }
-  };
-
-  const handlePopularSearch = (tag: string) => {
-    setSearchQuery(tag);
-  };
+  const handleSearch = (e: React.FormEvent) => { e.preventDefault(); };
 
   return (
-    <div className="homepage">
-      {/* ── HERO SECTION ──────────────────────────────────────────────────── */}
-      <section className="hero-section">
-        {/* Background image with gradient overlay */}
-        <div className="hero-bg">
-          <div className="hero-bg-gradient" />
-        </div>
+    <div className="hp-root">
 
-        {/* Hero content */}
-        <div className="hero-content">
+      {/* ══ HERO ══════════════════════════════════════════════════════════════ */}
+      <section className="hp-hero">
+
+        {/* Background photo — the actual Faisal Mosque sunset image */}
+        <div className="hp-hero-bg" />
+
+        {/* Gradient overlays: dark-left so text is readable; keep right visible */}
+        <div className="hp-hero-overlay" />
+
+        {/* Content */}
+        <div className="hp-hero-body">
+
           {/* Badge */}
-          <div className="hero-badge">
-            <span className="hero-badge-dot" />
+          <div className="hp-badge">
+            <span className="hp-badge-dot" aria-hidden="true" />
             Pakistan's AI-Powered Opportunity Platform
           </div>
 
           {/* Headline */}
-          <h1 className="hero-headline">
+          <h1 className="hp-headline">
             Your Gateway to <br />
-            Better{' '}
-            <span className="hero-headline-accent">Opportunities</span>
+            Better <span className="hp-headline-grad">Opportunities</span>
           </h1>
 
           {/* Subheadline */}
-          <p className="hero-subheadline">
-            Discover scholarships, internships, jobs and more — powered by AI,<br className="hero-br" />
+          <p className="hp-sub">
+            Discover scholarships, internships, jobs and more — powered by AI,<br />
             in your language:{' '}
-            <span className="lang-pashto">Pashto</span>,{' '}
-            <span className="lang-urdu">Urdu</span> or{' '}
-            <span className="lang-english">English</span>.
+            <span className="hp-lang-ps">Pashto</span>,{' '}
+            <span className="hp-lang-ur">Urdu</span> or{' '}
+            <span className="hp-lang-en">English</span>.
           </p>
 
-          {/* Search Bar */}
-          <form className="search-form" onSubmit={handleSearch}>
-            <div className="search-bar">
-              {/* Query input */}
-              <div className="search-input-wrapper">
-                <Search size={18} className="search-icon" />
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Search for scholarships, jobs, internships..."
-                  value={searchQuery}
-                  onChange={e => setSearchQuery(e.target.value)}
-                  aria-label="Search opportunities"
-                />
-              </div>
-
-              {/* Divider */}
-              <div className="search-divider" />
-
-              {/* Location dropdown */}
-              <div className="search-location-wrapper">
-                <MapPin size={16} className="location-icon" />
-                <div className="location-dropdown">
+          {/* Search bar */}
+          <form className="hp-search-form" onSubmit={handleSearch}>
+            <div className="hp-search-bar">
+              <Search size={18} className="hp-search-ico" />
+              <input
+                type="text"
+                className="hp-search-input"
+                placeholder="Search for scholarships, jobs, internships..."
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                aria-label="Search opportunities"
+              />
+              <div className="hp-search-sep" />
+              <div className="hp-loc-wrap">
+                <MapPin size={15} className="hp-loc-ico" />
+                <div style={{ position: 'relative' }}>
                   <button
                     type="button"
-                    className="location-btn"
-                    onClick={() => setLocationOpen(!locationOpen)}
-                    aria-expanded={locationOpen}
-                    aria-label="Select location"
+                    className="hp-loc-btn"
+                    onClick={() => setLocOpen(o => !o)}
                   >
-                    <span>{location}</span>
-                    <ChevronDown size={14} />
+                    {location}
+                    <ChevronDown size={13} />
                   </button>
-                  {locationOpen && (
-                    <div className="location-menu">
+                  {locOpen && (
+                    <div className="hp-loc-menu">
                       {LOCATIONS.map(loc => (
                         <button
                           key={loc}
                           type="button"
-                          className={`location-option${location === loc ? ' location-option-active' : ''}`}
-                          onClick={() => { setLocation(loc); setLocationOpen(false); }}
+                          className={`hp-loc-opt${location === loc ? ' hp-loc-opt-active' : ''}`}
+                          onClick={() => { setLocation(loc); setLocOpen(false); }}
                         >
                           {loc}
                         </button>
@@ -203,24 +109,22 @@ export const HomePage: React.FC = () => {
                   )}
                 </div>
               </div>
-
-              {/* Search button */}
-              <button type="submit" className="search-btn">
-                <ArrowRight size={18} />
-                <span>Search</span>
+              <button type="submit" className="hp-search-btn">
+                <ArrowRight size={17} />
+                Search
               </button>
             </div>
           </form>
 
           {/* Popular searches */}
-          <div className="popular-searches">
-            <span className="popular-label">🔥 Popular Searches:</span>
-            {POPULAR_SEARCHES.map(tag => (
+          <div className="hp-popular">
+            <span className="hp-popular-label">🔥 Popular Searches:</span>
+            {POPULAR.map(tag => (
               <button
                 key={tag}
                 type="button"
-                className="popular-tag"
-                onClick={() => handlePopularSearch(tag)}
+                className="hp-popular-tag"
+                onClick={() => setQuery(tag)}
               >
                 {tag}
               </button>
@@ -228,94 +132,87 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Feature pillars bar */}
-        <div className="features-bar">
-          <div className="features-bar-inner">
+        {/* Feature pillars bar — sitting at the bottom of the hero */}
+        <div className="hp-features-wrap">
+          <div className="hp-features-bar">
             {FEATURES.map((f, i) => (
-              <React.Fragment key={f.title}>
-                <div className="feature-pill">
-                  <span className="feature-icon" style={{ color: f.color }}>
-                    {f.icon}
+              <React.Fragment key={f.label}>
+                <div className="hp-feature">
+                  <span className="hp-feature-icon" style={{ color: f.color }}>
+                    <f.icon size={26} strokeWidth={1.75} />
                   </span>
-                  <div className="feature-text">
-                    <span className="feature-title">{f.title}</span>
-                    <span className="feature-subtitle">{f.subtitle}</span>
+                  <div>
+                    <div className="hp-feature-label">{f.label}</div>
+                    <div className="hp-feature-sub">{f.sub}</div>
                   </div>
                 </div>
-                {i < FEATURES.length - 1 && <div className="feature-divider" />}
+                {i < FEATURES.length - 1 && <div className="hp-feature-sep" />}
               </React.Fragment>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── OPPORTUNITY CATEGORIES SECTION ───────────────────────────────── */}
-      <section className="categories-section">
-        {/* Wave decoration at top */}
-        <div className="categories-wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0,0 C360,60 1080,60 1440,0 L1440,60 L0,60 Z" fill="white" />
+      {/* ══ CATEGORIES ═══════════════════════════════════════════════════════ */}
+      <section className="hp-cats-section">
+        {/* Wave SVG connecting hero to white section */}
+        <div className="hp-wave" aria-hidden="true">
+          <svg viewBox="0 0 1440 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,0 C480,56 960,56 1440,0 L1440,56 L0,56 Z" fill="white"/>
           </svg>
         </div>
 
-        <div className="categories-container">
-          {/* Section header */}
-          <div className="categories-header">
-            <div className="section-eyebrow">
-              <div className="eyebrow-line" />
-              <span className="eyebrow-text">Explore Opportunities</span>
-              <div className="eyebrow-line" />
-            </div>
-            <h2 className="categories-title">
-              Opportunities for Every <span className="title-accent">Dream</span>
-            </h2>
-            <p className="categories-subtitle">Find the right opportunity in the right language</p>
+        <div className="hp-cats-inner">
+          {/* Section eyebrow */}
+          <div className="hp-eyebrow-row">
+            <span className="hp-eyebrow-line" />
+            <span className="hp-eyebrow-text">Explore Opportunities</span>
+            <span className="hp-eyebrow-line" />
           </div>
 
-          {/* Category cards */}
-          <div className="category-cards">
-            {CATEGORIES.map(cat => (
-              <button key={cat.title} className="category-card" type="button">
-                <span className="category-icon" style={{ background: cat.bg, color: cat.color }}>
-                  {cat.icon}
+          <h2 className="hp-cats-title">
+            Opportunities for Every <span className="hp-cats-title-accent">Dream</span>
+          </h2>
+          <p className="hp-cats-sub">Find the right opportunity in the right language</p>
+
+          {/* Cards */}
+          <div className="hp-cats-grid">
+            {CATS.map(({ Icon, label, sub, iconBg, iconColor }) => (
+              <button key={label} type="button" className="hp-cat-card">
+                <span className="hp-cat-icon" style={{ background: iconBg, color: iconColor }}>
+                  <Icon size={28} strokeWidth={1.75} />
                 </span>
-                <div className="category-info">
-                  <span className="category-title">{cat.title}</span>
-                  <span className="category-sub">{cat.subtitle}</span>
+                <div className="hp-cat-text">
+                  <span className="hp-cat-label">{label}</span>
+                  <span className="hp-cat-sub">{sub}</span>
                 </div>
-                <span className="category-arrow" style={{ color: cat.color }}>
-                  <ArrowRight size={18} />
-                </span>
+                <ArrowRight size={16} className="hp-cat-arrow" />
               </button>
             ))}
           </div>
 
-          {/* Scroll down indicator */}
-          <div className="scroll-indicator">
-            <button className="scroll-btn" type="button" aria-label="Scroll down">
-              <ArrowDown size={20} />
+          {/* Scroll indicator */}
+          <div className="hp-scroll-wrap">
+            <button className="hp-scroll-btn" type="button" aria-label="Scroll down">
+              <ArrowDown size={18} />
             </button>
           </div>
         </div>
       </section>
 
-      {/* ── AUTH PROMPT (if not logged in) ───────────────────────────────── */}
+      {/* Auth prompt — only when logged out */}
       {!user && (
-        <section className="auth-prompt-section">
-          <div className="auth-prompt-inner">
-            <p className="auth-prompt-text">
-              Create your free account to save opportunities and check your eligibility instantly.
-            </p>
-            <div className="auth-prompt-actions">
-              <Link to="/register" className="auth-cta-primary">Get Started Free</Link>
-              <Link to="/login" className="auth-cta-secondary">Sign In</Link>
-            </div>
+        <section className="hp-auth-prompt">
+          <p>Create your free account to save opportunities and check eligibility instantly.</p>
+          <div style={{ display: 'flex', gap: '0.75rem', flexShrink: 0 }}>
+            <Link to="/register" className="hp-auth-primary">Get Started Free</Link>
+            <Link to="/login"    className="hp-auth-secondary">Sign In</Link>
           </div>
         </section>
       )}
 
-      {/* ── CHAT BUBBLE (floating) ──────────────────────────────────────── */}
-      <button className="chat-bubble" type="button" aria-label="Open AI Assistant">
+      {/* Chat bubble */}
+      <button className="hp-chat-bubble" type="button" aria-label="Open AI Assistant">
         <MessageCircle size={22} />
       </button>
     </div>
