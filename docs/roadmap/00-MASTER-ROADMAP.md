@@ -59,3 +59,17 @@ gantt
 8. [Phase 08: Testing and Security Hardening](file:///e:/Projects/Access%20AI/docs/roadmap/phase-08-testing-and-security.md)
 9. [Phase 09: Deployment and Release](file:///e:/Projects/Access%20AI/docs/roadmap/phase-09-deployment-and-release.md)
 10. [Future Improvements Backlog](file:///e:/Projects/Access%20AI/docs/roadmap/future-improvements.md)
+
+---
+
+## 5. Integration of Open-Source Research Findings
+
+Following a formal code audit of 5 benchmark open-source projects (`Scholarship-Intelligence-Agent`, `AI-Scholar-Hunt`, `Scholr`, `globalopportunities`, `coscholar`), the following verified technical patterns are formally adopted into the roadmap:
+
+1. **Evidence Quotation Schema (Adopted in Phase 02):** Ingested opportunity rules store a `verbatim_quote` alongside numerical and categorical constraints to ground AI explanations directly in the official notification text.
+2. **Aggregator Domain Blacklist (Adopted in Phase 02):** Automated rejection of ad-revenue blog domains (`ilmkidunya.com`, `opportunitiescorners.com`, etc.) to guarantee source authenticity.
+3. **SSRF Guard for External URLs (Adopted in Phase 02):** DNS resolution validating that opportunity URLs do not target loopback (`127.0.0.1`) or private cloud metadata ranges (`169.254.169.254`).
+4. **Profile Fingerprint Caching (Adopted in Phase 03):** Hashing the user's eligibility-affecting attributes to cache deterministic evaluation reports in memory, achieving $< 5$ms dashboard response times.
+5. **Frozen Benchmark Sets (Adopted in Phase 08):** A frozen benchmark of 50 official Pakistani notifications to mathematically verify that LLM explanations achieve $< 2\%$ wrong-claim error rates.
+
+See [docs/research/07-final-recommendations.md](file:///e:/Projects/Access%20AI/docs/research/07-final-recommendations.md) for full audit reports and legal licensing disclosures.
