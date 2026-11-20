@@ -24,8 +24,8 @@
 ## 2. Claimed vs. Implemented Analysis
 
 ### Repository 1: `helmis14/Scholarship-Intelligence-Agent`
-- **Claimed:** Verbatim evidence quotations, zero hallucination, empirical error measurement.
-- **Implemented:** **100% Verified.** The repository includes frozen test sets, hash validation, and automated scoring scripts that mathematically prove a 2.1% error rate on verified claims.
+- **Claimed:** Verbatim evidence quotations, zero hallucination, empirical error measurement (<2.1% error rate).
+- **Implemented:** **Owner-Reported Metric (Requires Independent Validation).** The repository includes frozen test fixtures, hash validation routines, and automated scoring scripts executing an internal test suite across international circulars. However, the reported 2.1% error rate is the repository owner's self-reported metric on an internal test denominator, not an externally audited or peer-reviewed result. AccessAI adopts the methodological framework (verbatim citation verification, frozen test fixtures) while treating `< 2%` error as an engineering acceptance threshold to be independently proven on our Pakistani ground-truth dataset.
 
 ### Repository 2: `Asad-Aziz-001/AI-Scholar-Hunt`
 - **Claimed:** "Zero External API Required · 100% Local AI".

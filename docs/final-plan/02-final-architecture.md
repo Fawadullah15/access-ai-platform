@@ -7,7 +7,7 @@ AccessAI v1.0 is engineered as a **Modular Monolith**. Distributed microservices
 The modular monolith provides:
 1. **Single Runtime with Strict Boundaries:** Business domains operate within a single FastAPI process, communicating via typed service interfaces and Pydantic validation schemas.
 2. **Unified Relational & Vector Persistence:** Transactional user accounts, opportunity records, audit logs, and `pgvector` semantic embeddings reside in a single PostgreSQL 16 database, enabling atomic transactions and zero-latency joins.
-3. **Sub-Millisecond Domain Execution:** Eligibility evaluations, hybrid search ranking, and user profile queries execute in-memory without inter-service RPC latency.
+3. **Low-Latency Domain Execution:** Eligibility evaluations, hybrid search ranking, and user profile queries execute in-process without inter-service RPC latency. Sub-millisecond cached responses represent an unverified performance goal to benchmark, not an architectural guarantee.
 4. **Future Scalability:** Every module has distinct boundaries, allowing any CPU-heavy service (e.g., crawler daemons or voice processing) to be split into an independent worker in the future if required.
 
 ```mermaid
@@ -35,19 +35,22 @@ flowchart TB
         AdminSvc["Admin Verification & Audit Service"]
     end
 
-    subgraph AILayer ["AI Orchestration Layer"]
+    subgraph AILayer ["AI & Embeddings Orchestration Layer"]
         Orchestrator["AccessAI Assistant Orchestrator"]
-        ProviderInterface["BaseAIProvider (Abstraction Layer)"]
-        GeminiImpl["Google Gemini Provider (google-genai SDK)"]
-        QwenImpl["Qwen Provider Stub (Pluggable Future)"]
-        MockImpl["Mock Provider (Offline Testing)"]
+        ProviderInterface["BaseAIProvider (LLM Abstraction)"]
+        GeminiImpl["Google Gemini Provider (google-genai)"]
+        QwenImpl["Qwen Provider Stub (Future Pluggable)"]
+        MockImpl["MockAIProvider (Offline Testing)"]
+        EmbeddingInterface["BaseEmbeddingProvider (Vector Abstraction)"]
+        GeminiEmbed["Gemini Embedding Provider (text-embedding-004, 768d)"]
+        MockEmbed["Mock Embedding Provider (Deterministic 768d)"]
         ToolDispatcher["Controlled Tool Calling Dispatcher"]
         GroundingGuard["RAG Grounding & Anti-Hallucination Filter"]
     end
 
     subgraph DataLayer ["Persistence & Storage Tier"]
         PostgresDB[("PostgreSQL 16 (Users, Opps, Rules, Apps, Audits)")]
-        PGVectorExt[("pgvector (1536d Multilingual Embeddings)")]
+        PGVectorExt[("pgvector (768d Multilingual Embeddings)")]
     end
 
     ClientLayer <-->|HTTPS / REST| APILayer
@@ -58,6 +61,8 @@ flowchart TB
     ProviderInterface <|-- GeminiImpl
     ProviderInterface <|-- QwenImpl
     ProviderInterface <|-- MockImpl
+    EmbeddingInterface <|-- GeminiEmbed
+    EmbeddingInterface <|-- MockEmbed
 ```
 
 ---
@@ -75,7 +80,8 @@ All business logic is isolated within `backend/app/services/`:
 | **Hybrid Search & Ranking** | `services/search/` | Multi-strategy search: SQL filtering, PostgreSQL full-text search (`tsvector`), `pgvector` cosine similarity, merged via Reciprocal Rank Fusion (RRF). |
 | **Application Tracking** | `services/tracking/` | User application lifecycle tracker (`draft`, `preparing`, `submitted`, `accepted`, `rejected`). |
 | **Admin & Governance** | `services/admin/` | Verification approval queue and immutable audit trail logging (`admin_audit_logs`). |
-| **AI Orchestration** | `ai/` | LLM client abstraction (`BaseAIProvider`), Gemini SDK implementation, controlled tool calling, trilingual system prompts, and output grounding verification. |
+| **AI Orchestration** | `ai/llm/` | LLM client abstraction (`BaseAIProvider`), Gemini SDK implementation, controlled tool calling, trilingual system prompts, and output grounding verification. |
+| **Embedding Generation** | `ai/embeddings/` | Dedicated embedding provider (`BaseEmbeddingProvider`), dimension-aware vector generation. Decoupled from LLM provider. |
 
 ---
 

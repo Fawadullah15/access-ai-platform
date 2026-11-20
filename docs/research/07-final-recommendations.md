@@ -25,21 +25,29 @@ Based on our comparative evaluation of the five open-source repositories, we est
 - **From:** `helmis14/Scholarship-Intelligence-Agent` (MIT License)
 - **Integration into AccessAI:** Update the opportunity schema in **Phase 02** so that every structured requirement (`min_cgpa`, `allowed_provinces`, `deadline`) can store an optional `verbatim_quote` extracted directly from the official notification. This guarantees that when Gemini explains a requirement, it can cite the exact official wording.
 
-### 2.2 Adopt the Aggregator Domain Blacklist
+### 2.2 Adopt the Aggregator Domain Blacklist (Supplementary Filter Only)
 - **From:** `helmis14/Scholarship-Intelligence-Agent` (MIT License)
 - **Integration into AccessAI:** Incorporate `AGGREGATOR_BLACKLIST` into **Phase 02** and **Phase 16 (Data Verification Policy)**. Any ingested opportunity whose source URL resolves to an ad-revenue scraper blog (`ilmkidunya.com`, `opportunitiescorners.com`, `parhopakistan.com`) is rejected immediately.
+- **Critical Policy:** The aggregator blacklist serves strictly as a **supplementary negative filter**, not the primary verification mechanism. Primary source verification requires cross-referencing against a reviewed official source registry and administrative evidence validation. Institutional domains like `.edu.pk` or `.gov.pk` represent potential official sources, not automatic proof of authority.
 
-### 2.3 Adopt SSRF Protection for Ingestion
-- **From:** `Patrick-Grimes/coscholar`
-- **Integration into AccessAI:** Integrate `is_safe_external_url()` into **Phase 02** administrative opportunity creation to ensure admin-supplied URLs do not resolve to local loopback (`127.0.0.1`) or cloud metadata endpoints (`169.254.169.254`).
+### 2.3 Adopt Strengthened SSRF Protection for Ingestion
+- **From:** `Patrick-Grimes/coscholar` (clean-room authored)
+- **Integration into AccessAI:** Integrate a hardened `is_safe_external_url()` into **Phase 02** and **Phase 05**. Ingestion and link resolvers must reject:
+  1. IPv4 loopback (`127.0.0.0/8`), private (RFC 1918), carrier-grade NAT (`100.64.0.0/10`), and link-local (`169.254.0.0/16`).
+  2. IPv6 loopback (`::1`), link-local (`fe80::/10`), unique-local (`fc00::/7`), and IPv4-mapped IPv6 (`::ffff:0:0/96`).
+  3. Cloud provider metadata endpoints (e.g., `169.254.169.254`, `fd00:ec2::254`).
+  4. HTTP redirects (re-evaluating target IP at every redirect hop).
+  5. DNS rebinding (pinning socket connections to the pre-validated IP address).
 
-### 2.4 Adopt Profile Fingerprint Caching
-- **From:** `AsimAftab/Scholr`
-- **Integration into AccessAI:** Integrate `compute_profile_fingerprint()` into **Phase 03 (Deterministic Eligibility Engine)**. If a user's academic and provincial parameters have not changed, return cached eligibility reports to maintain sub-10ms response times.
+### 2.4 Adopt Profile Fingerprint Caching with Rules Versioning
+- **From:** `AsimAftab/Scholr` (clean-room authored)
+- **Integration into AccessAI:** Integrate `compute_profile_fingerprint()` into **Phase 03 (Deterministic Eligibility Engine)**.
+- **Cache Key Design:** Cache keys must be compound: `elig:{opp_id}:v{rules_version}:{profile_hash}`. Incrementing `rules_version` on an opportunity immediately invalidates stale eligibility cache entries. Sub-millisecond execution is treated as an unverified performance goal, not a guaranteed architectural claim.
 
-### 2.5 Adopt Frozen Evaluation Benchmarks
+### 2.5 Adopt Frozen Evaluation Benchmarks (Target Acceptance Criterion)
 - **From:** `helmis14/Scholarship-Intelligence-Agent`
-- **Integration into AccessAI:** In **Phase 08 (Testing & Quality)**, assemble a frozen benchmark dataset of 50 official Pakistani notifications to mathematically verify that the assistant produces $< 2\%$ wrong-claim errors.
+- **Integration into AccessAI:** In **Phase 08 (Testing & Quality)**, assemble a frozen benchmark dataset of verified Pakistani notifications and applicant profiles.
+- **Measurement Protocol:** Rather than asserting an unsubstantiated error rate, AccessAI adopts a structured evaluation methodology recording total notifications ($N$), claims ($M$), correct claims ($C$), unsupported claims ($U$), incorrect eligibility decisions ($I$), and deadline discrepancies ($D$), with human expert review. An error rate of $< 2.0\%$ represents the target acceptance criterion to be proven during testing.
 
 ---
 

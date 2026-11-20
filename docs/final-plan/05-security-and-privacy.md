@@ -65,12 +65,25 @@ AccessAI strictly enforces **Data Minimization**:
 
 ---
 
-## 5. Ingestion Defense: SSRF & Aggregator Blacklisting
+## 5. Ingestion Defense: Hardened SSRF & Reviewed Source Verification
 
-Adopted from our open-source codebase evaluation:
+Adopted and enhanced from our open-source codebase security evaluation:
 
-1. **SSRF Guard:** Before fetching any external URL during administrative ingestion, the hostname is resolved to an IP address. Any URL targeting loopback (`127.0.0.1`), private networks (`10.0.0.0/8`, `192.168.0.0/16`), or cloud metadata services (`169.254.169.254`) is immediately rejected.
-2. **Aggregator Blacklist:** URLs matching known scraper domains (`ilmkidunya.com`, `opportunitiescorners.com`, `scholarshipscorner.website`, `parhopakistan.com`) are rejected upon creation.
+### 5.1 Hardened Multi-Vector SSRF Guard
+Before fetching any external URL during administrative ingestion or document link resolution, the system enforces strict SSRF countermeasures:
+1. **Protocol Whitelist:** Only standard `https://` and `http://` schemes are permitted; non-standard or dangerous schemes (`file://`, `ftp://`, `gopher://`, `dict://`) are rejected.
+2. **DNS Pinning:** The hostname is resolved to an IP address immediately prior to connection. The HTTP client connects directly to the resolved IP while passing the original hostname in the `Host` header, eliminating **DNS rebinding** attacks.
+3. **IPv4 & IPv6 Blocklists:**
+   - **IPv4:** Rejects loopback (`127.0.0.0/8`), RFC 1918 private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), carrier-grade NAT (`100.64.0.0/10`), and link-local (`169.254.0.0/16`).
+   - **IPv6:** Rejects loopback (`::1`), link-local (`fe80::/10`), unique local (`fc00::/7`), and IPv4-mapped IPv6 (`::ffff:0:0/96`).
+   - **Cloud Metadata Endpoints:** Explicitly blocks AWS/GCP/Azure link-local metadata endpoints (`169.254.169.254`, `fd00:ec2::254`).
+4. **Redirect Hop Re-validation:** The HTTP client follows at most 3 redirects, re-running the complete DNS and IP inspection routine at every hop to prevent redirect-based SSRF bypasses.
+
+### 5.2 Reviewed Source Registry & Verification Policy
+1. **Potential vs. Authoritative Sources:** Domains ending in `.edu.pk` or `.gov.pk` are classified as **potential official sources**, but **never treated as automatic proof of authority**. Unverified or outdated subdomains cannot bypass human review.
+2. **Reviewed Source Registry:** Opportunities must reference an institution registered in the verified source directory (e.g., HEC, PEEF, KPITB, accredited universities).
+3. **Official Evidence Requirement:** Setting `verification_status = 'verified'` requires retaining official source evidence, including the verified circular URL, a `verbatim_quote` of qualification rules, and admin reviewer identification.
+4. **Aggregator Blacklist as a Supplementary Filter:** Scraper blogs (`ilmkidunya.com`, `opportunitiescorners.com`, `scholarshipscorner.website`, `parhopakistan.com`) are automatically dropped. This blacklist functions strictly as a preliminary negative filter; passing it does not constitute proof of authenticity.
 
 ---
 

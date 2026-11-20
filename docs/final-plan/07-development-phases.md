@@ -29,6 +29,7 @@ gantt
 
 ### Phase 01: Foundation, Database & Authentication
 - **Objective:** Establish the FastAPI modular monolith framework, PostgreSQL with `pgvector` containerization, Alembic migration pipeline, JWT authentication, and minimal demographic profile CRUD.
+- **Key Invariant:** Phase 01 works 100% offline without requiring any AI API key (`AI_PROVIDER=mock`).
 - **Tasks:**
   1. Pin dependencies in `backend/requirements.txt` (`fastapi`, `uvicorn`, `sqlalchemy>=2.0`, `alembic`, `asyncpg`, `python-jose`, `passlib[bcrypt]`, `pydantic-settings`).
   2. Implement `backend/app/core/config.py` and `database.py`.
@@ -37,44 +38,47 @@ gantt
   5. Implement `AuthService` (bcrypt hashing, JWT tokens) and `ProfileService`.
   6. Implement routes: `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/users/me/profile`.
 - **Tests:** `backend/app/tests/test_auth.py` and `test_profiles.py`.
-- **Definition of Done:** 100% test pass; users can register, log in, and update demographic profiles via JWT authentication.
+- **Definition of Done:** 100% test pass; users can register, log in, and update demographic profiles via JWT authentication without external network or AI dependencies.
 
 ---
 
 ### Phase 02: Opportunity Management & Verified Seed Ingestion
-- **Objective:** Implement opportunity data models, structured eligibility rules with verbatim evidence quotes, audited source models, aggregator domain blacklisting, SSRF guards, and seed the database with 21 verified Pakistani opportunities.
+- **Objective:** Implement opportunity data models, structured eligibility rules with verbatim evidence quotes, audited source models, aggregator domain blacklisting, hardened SSRF guards, and seed the database with 21 verified Pakistani opportunities.
 - **Tasks:**
-  1. Implement `Opportunity`, `EligibilityRule` (with `verbatim_quote`), `Source`, and `AdminAuditLog` models.
+  1. Implement `Opportunity`, `EligibilityRule` (with `verbatim_quote`), `Source`, and `AdminAuditLog` models. Include `rules_version` on opportunities.
   2. Run migration: `002_create_opportunities_rules_and_sources.py`.
-  3. Implement `AGGREGATOR_BLACKLIST` and `is_safe_external_url()` SSRF validator.
-  4. Implement `scripts/seed_opportunities.py` to ingest 21 verified records from `data/seed/opportunities.json`.
-  5. Implement routes: `GET /api/v1/opportunities`, `GET /api/v1/opportunities/{id}`.
-- **Tests:** `backend/app/tests/test_opportunities.py`.
+  3. Implement `AGGREGATOR_BLACKLIST` (supplementary filter) and hardened multi-vector `is_safe_external_url()` SSRF validator (blocking IPv4/IPv6 private ranges, cloud metadata, redirects, and DNS rebinding).
+  4. Enforce reviewed source registry validation (treating `.edu.pk` and `.gov.pk` as potential sources requiring official evidence, not automatic authority).
+  5. Implement `scripts/seed_opportunities.py` to ingest 21 verified records from `data/seed/opportunities.json`.
+  6. Implement routes: `GET /api/v1/opportunities`, `GET /api/v1/opportunities/{id}`.
+- **Tests:** `backend/app/tests/test_opportunities.py` and SSRF validator test suite.
 - **Definition of Done:** Database contains $\ge 20$ verified opportunities; blacklisted domains rejected; public endpoints return active opportunities with official links.
 
 ---
 
 ### Phase 03: Deterministic Eligibility Engine & Profile Fingerprinting
-- **Objective:** Build the pure Python deterministic rule evaluator that compares user demographic profiles against opportunity criteria, emitting ternary states (`eligible`, `potentially_eligible`, `ineligible`) with missing attribute checklists and profile fingerprint caching. Zero LLM.
+- **Objective:** Build the pure Python deterministic rule evaluator that compares user demographic profiles against opportunity criteria, emitting ternary states (`eligible`, `potentially_eligible`, `ineligible`) with missing attribute checklists and versioned profile fingerprint caching. Zero LLM.
 - **Tasks:**
   1. Implement `DeterministicEligibilityEngine` in `services/eligibility/evaluator.py` supporting education hierarchy, province quotas, CGPA thresholds, age limits, household income limits, and expired deadline overrides.
   2. Implement missing information checklist extractor for `potentially_eligible` users.
-  3. Implement `compute_profile_fingerprint()` to cache evaluation results.
+  3. Implement `compute_profile_fingerprint()` to cache evaluation results using compound keys: `elig:{opp_id}:v{rules_version}:{profile_fingerprint}`.
   4. Implement routes: `POST /api/v1/eligibility/check`, `POST /api/v1/eligibility/batch`.
 - **Tests:** `backend/app/tests/test_eligibility.py` covering all boundary conditions (CGPA 3.00 vs 2.99, province mismatch, expired deadline, missing attributes).
-- **Definition of Done:** 100% test pass across edge cases; zero LLM calls in evaluation; execution latency $< 5$ms.
+- **Definition of Done:** 100% test pass across edge cases; zero LLM calls in evaluation; low-latency in-memory execution (with sub-millisecond cached lookups as an aspirational performance target).
 
 ---
 
 ### Phase 04: AI Provider Abstraction & Google Gemini Assistant
-- **Objective:** Implement the pluggable `BaseAIProvider` abstraction layer using the official Google Gemini SDK (`google-genai`), configure controlled read-only tools, establish trilingual prompt guardrails, and implement conversational chat endpoints.
+- **Objective:** Implement the pluggable `BaseAIProvider` and `BaseEmbeddingProvider` abstraction layers using the official Google Gemini SDK (`google-genai`), configure controlled read-only tools, establish trilingual prompt guardrails, and implement conversational chat endpoints.
 - **Tasks:**
-  1. Install `google-genai` and implement `BaseAIProvider`, `GoogleGeminiProvider`, `QwenProvider` stub, and `MockAIProvider`.
-  2. Implement controlled tool schemas: `search_opportunities`, `get_opportunity_details`, `check_eligibility`, `get_user_profile`.
-  3. Create `conversations` and `messages` tables via Alembic migration `003_create_conversations_and_messages.py`.
-  4. Implement `AccessAIOrchestrator` with output grounding validation.
-  5. Implement route: `POST /api/v1/assistant/chat`.
-- **Tests:** `backend/app/tests/test_ai_assistant.py`.
+  1. Install `google-genai` and implement `BaseAIProvider`, `GoogleGeminiProvider`, and `MockAIProvider`. (Qwen is documented for future implementation; no Qwen key required in Phase 01).
+  2. Implement fail-fast Gemini model verification on startup (raising `AIConfigurationError` if `GEMINI_MODEL` is unavailable; never silently switching models).
+  3. Implement provider adapter contract test suite (`test_provider_contracts.py`) covering text generation, structured JSON, tool calling, streaming, error handling, and token accounting.
+  4. Implement controlled tool schemas: `search_opportunities`, `get_opportunity_details`, `check_eligibility`, `get_user_profile`.
+  5. Create `conversations` and `messages` tables via Alembic migration `003_create_conversations_and_messages.py`.
+  6. Implement `AccessAIOrchestrator` with output grounding validation.
+  7. Implement route: `POST /api/v1/assistant/chat`.
+- **Tests:** `backend/app/tests/test_ai_assistant.py` and `test_provider_contracts.py`.
 - **Definition of Done:** Gemini executes function calls correctly; answers in Pashto, Urdu, or English; zero hallucination on deadlines or eligibility.
 
 ---
@@ -82,8 +86,8 @@ gantt
 ### Phase 05: RAG & Hybrid Opportunity Search
 - **Objective:** Implement tri-modal hybrid search combining exact SQL filtering, PostgreSQL full-text search (`tsvector`), and multilingual `pgvector` cosine similarity using Reciprocal Rank Fusion (RRF).
 - **Tasks:**
-  1. Implement `OpportunityEmbedding` model with 1536-dimensional vector and HNSW index (`004_create_opportunity_embeddings.py`).
-  2. Implement multilingual embedding generator in `ai/embeddings/generator.py`.
+  1. Implement `OpportunityEmbedding` model with 768-dimensional vector and HNSW index (`004_create_opportunity_embeddings.py`) coupled to `BaseEmbeddingProvider` (`text-embedding-004`).
+  2. Implement multilingual embedding generator in `ai/embeddings/generator.py` and `MockEmbeddingProvider`.
   3. Implement `HybridSearchService` with Reciprocal Rank Fusion ($k=60, w_{fts}=0.4, w_{vec}=0.6$).
   4. Connect hybrid search to `POST /api/v1/opportunities/search` and the `search_opportunities` AI tool.
   5. Run `scripts/generate_embeddings.py` to index all 21 opportunities.
@@ -124,7 +128,7 @@ gantt
   1. Configure `slowapi` rate limiting on auth, chat, and search routes.
   2. Implement security headers middleware (`CSP`, `nosniff`, `DENY`).
   3. Execute adversarial test cases against prompt injection and fake scholarship queries.
-  4. Run frozen evaluation benchmark verifying wrong-claim rate $< 2\%$.
+  4. Run frozen evaluation benchmark recording $N, M, C, U, I, D$ with human review audit, validating the target acceptance criterion of wrong-claim error rate $< 2.0\%$.
   5. Run complete end-to-end integration journey tests.
 - **Tests:** `backend/app/tests/test_e2e_flow.py` and `test_adversarial_prompt.py`.
 - **Definition of Done:** 100% test pass across all backend suites; security audit fully signed off.

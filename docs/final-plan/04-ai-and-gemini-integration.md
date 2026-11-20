@@ -1,139 +1,412 @@
-# Final Plan 04: AI & Google Gemini Integration Plan
+# Final Plan 04: AI & Language Model Integration Plan
+
+**Document:** `docs/final-plan/04-ai-and-gemini-integration.md`  
+**Status:** Canonical Implementation Specification  
+**Version:** 2.0 (Post-Review Update)  
+**Target:** AI Engineers, Backend Developers, and System Architects  
+
+---
 
 ## 1. AI Integration Architecture
 
-AccessAI employs **Google Gemini** as its primary language intelligence and tool orchestration engine, accessed via Google's official Python SDK: **`google-genai`**.
+AccessAI employs a strictly decoupled, vendor-neutral AI integration architecture. **Google Gemini** serves as the initial active language intelligence and tool orchestration engine, accessed via Google's official Python SDK: **`google-genai`**.
 
 ```
-+-------------------------------------------------------------------------+
-|                       Application Business Layer                        |
-|             (Assistant Controller, Chat Services, Discovery)            |
-+------------------------------------+------------------------------------+
++-----------------------------------------------------------------------------------+
+|                            Application Business Layer                             |
+|                 (Assistant Controller, Chat Services, Discovery)                  |
++------------------------------------+----------------------------------------------+
                                      |
-                       Calls BaseAIProvider Interface
-                                     |
-+------------------------------------v------------------------------------+
-|                      BaseAIProvider (Abstract Layer)                    |
-|             +generate_response(...)        +stream_response(...)        |
-+-----------------+-----------------------------------+-------------------+
-                  |                                   |
-+-----------------v-----------------+ +---------------v-------------------+
-|  GoogleGeminiProvider (Active)    | |     QwenProvider (Stub)           |
-|  - SDK: google-genai              | |  - Target: DashScope / OpenAI API |
-|  - Model: gemini-2.5-flash        | |  - Model: qwen-turbo              |
-|  - Tool Calling & Grounding       | |  - Activated via AI_PROVIDER=qwen |
-+-----------------------------------+ +-----------------------------------+
+               +---------------------+---------------------+
+               |                                           |
+   Calls BaseAIProvider Interface             Calls BaseEmbeddingProvider Interface
+               |                                           |
++--------------v--------------------+       +--------------v------------------------+
+|   BaseAIProvider (LLM Interface)  |       | BaseEmbeddingProvider (Vector Model)  |
+| - Text Generation                 |       | - embed_text(text: str) -> List[float]|
+| - Structured JSON Output          |       | - embed_batch(texts) -> List[Vector]  |
+| - Tool / Function Calling         |       | - dimension: int                      |
+| - Streaming Responses             |       +-------------------+-------------------+
+| - Token Usage Accounting          |                           |
+| - Error Handling & Retries        |                           |
++--------------+--------------------+                           |
+               |                                                |
+   +-----------+-----------+                        +-----------+-----------+
+   |                       |                        |                       |
++--v------------------+ +--v-------------------+ +--v------------------+ +--v-------------------+
+| GoogleGeminiProvider| | MockAIProvider       | | GeminiEmbedding     | | MockEmbedding         |
+| (Active Live LLM)   | | (Offline / Testing)  | | (text-embedding-004)| | (768d Deterministic)  |
+| SDK: google-genai   | | Zero External API    | | Dimension: 768d     | | Zero External API     |
++---------------------+ +----------------------+ +---------------------+ +----------------------+
+           |
+           v (Future Provider - Not Implemented in Phase 01)
++----------------------------------------------+
+| QwenProvider (Target: DashScope / OpenAI API)|
++----------------------------------------------+
 ```
 
 ---
 
-## 2. Pluggable AI Provider Abstraction
+## 2. Common LLM Provider Interface (`BaseAIProvider`)
 
-To guarantee complete vendor independence and allow switching models without rewriting business logic, all LLM communication traverses `BaseAIProvider`:
+All conversational AI interactions traverse `BaseAIProvider`. It defines a complete contract that any future model adapter must fulfill.
 
 ```python
 # backend/app/ai/llm/base.py
 from abc import ABC, abstractmethod
-from typing import List, Dict, Any, Optional
-from pydantic import BaseModel
+from typing import List, Dict, Any, Optional, AsyncIterator, Type
+from pydantic import BaseModel, Field
+
+class TokenUsage(BaseModel):
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    total_tokens: int = 0
 
 class ToolCallRequest(BaseModel):
+    id: Optional[str] = None
     name: str
     args: Dict[str, Any]
 
 class AIResponse(BaseModel):
     text: Optional[str] = None
-    tool_calls: List[ToolCallRequest] = []
+    tool_calls: List[ToolCallRequest] = Field(default_factory=list)
+    structured_data: Optional[Dict[str, Any]] = None
+    usage: TokenUsage = Field(default_factory=TokenUsage)
+    finish_reason: Optional[str] = None
     raw_response: Any = None
 
+class AIStreamChunk(BaseModel):
+    text_delta: Optional[str] = None
+    tool_call_delta: Optional[ToolCallRequest] = None
+    is_complete: bool = False
+    usage: Optional[TokenUsage] = None
+
 class BaseAIProvider(ABC):
+    """
+    Common provider contract for language generation models.
+    Every implementation must handle retries, errors, and token usage accounting.
+    """
+
     @abstractmethod
     async def generate_response(
         self,
         contents: List[Any],
         tools: Optional[List[Dict[str, Any]]] = None,
         system_instruction: Optional[str] = None,
-        temperature: float = 0.2
+        temperature: float = 0.2,
+        max_output_tokens: Optional[int] = None
     ) -> AIResponse:
+        """Generate a complete response with optional tool calling."""
+        pass
+
+    @abstractmethod
+    async def generate_structured(
+        self,
+        contents: List[Any],
+        schema: Type[BaseModel],
+        system_instruction: Optional[str] = None,
+        temperature: float = 0.1
+    ) -> BaseModel:
+        """Generate structured JSON parsed and validated against a Pydantic schema."""
+        pass
+
+    @abstractmethod
+    async def stream_response(
+        self,
+        contents: List[Any],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        system_instruction: Optional[str] = None,
+        temperature: float = 0.2
+    ) -> AsyncIterator[AIStreamChunk]:
+        """Stream response tokens and tool call fragments asynchronously."""
+        pass
+
+    @abstractmethod
+    async def healthcheck(self) -> bool:
+        """Verify API key validity and model accessibility without charging heavy tokens."""
         pass
 ```
 
-### Dynamic Factory Resolution
+### Typed Provider Exceptions
 ```python
-# backend/app/ai/llm/factory.py
-from app.core.config import settings
-from app.ai.llm.base import BaseAIProvider
-from app.ai.llm.gemini import GoogleGeminiProvider
-from app.ai.llm.qwen import QwenProvider
-from app.ai.llm.mock import MockAIProvider
+# backend/app/ai/exceptions.py
+class AIProviderError(Exception):
+    """Base exception for all AI provider failures."""
+    pass
 
-def get_ai_provider() -> BaseAIProvider:
-    provider = settings.AI_PROVIDER.lower()
-    if provider == "gemini":
-        return GoogleGeminiProvider(
-            api_key=settings.GEMINI_API_KEY,
-            model_name=settings.GEMINI_MODEL or "gemini-2.5-flash"
-        )
-    elif provider == "qwen":
-        return QwenProvider(
-            api_key=settings.QWEN_API_KEY,
-            base_url=settings.QWEN_BASE_URL,
-            model_name=settings.QWEN_MODEL or "qwen-turbo"
-        )
-    elif provider == "mock":
-        return MockAIProvider()
-    raise ValueError(f"Unsupported AI_PROVIDER: {provider}")
+class AIConfigurationError(AIProviderError):
+    """Raised when environment variables or model identifiers are missing or invalid."""
+    pass
+
+class AIAuthenticationError(AIProviderError):
+    """Raised when the provider API key is rejected (HTTP 401/403)."""
+    pass
+
+class AIRateLimitError(AIProviderError):
+    """Raised when quota or concurrency is exceeded (HTTP 429)."""
+    pass
+
+class AIModelNotFoundError(AIProviderError):
+    """Raised when the specified model identifier does not exist or is deprecated."""
+    pass
 ```
 
 ---
 
-## 3. Google Gemini Provider Implementation (`google-genai`)
+## 3. Dedicated Embedding Provider Interface (`BaseEmbeddingProvider`)
+
+> [!IMPORTANT]
+> **Vector Dimension Decoupling:** Embedding generation is decoupled from the LLM chat provider. Switching chat providers (e.g., from Gemini to Qwen) does **not** change vector embeddings. Conversely, changing embedding models alters vector dimensions (e.g., `text-embedding-004` is 768 dimensions, while Qwen embeddings may be 1024 or 1536 dimensions) and requires an explicit database schema migration and full re-indexing of all records.
+
+```python
+# backend/app/ai/embeddings/base.py
+from abc import ABC, abstractmethod
+from typing import List
+
+class BaseEmbeddingProvider(ABC):
+    @property
+    @abstractmethod
+    def dimension(self) -> int:
+        """Return the vector dimensionality (e.g. 768)."""
+        pass
+
+    @abstractmethod
+    async def embed_text(self, text: str) -> List[float]:
+        """Generate vector embedding for a single text chunk."""
+        pass
+
+    @abstractmethod
+    async def embed_batch(self, texts: List[str]) -> List[List[float]]:
+        """Generate vector embeddings for a batch of text chunks."""
+        pass
+```
+
+---
+
+## 4. Google Gemini Provider Implementation (`google-genai`)
+
+### 4.1 Model Configuration & Fail-Fast Validation
+The selected model is configured via `GEMINI_MODEL` (default: `gemini-2.5-flash`). On application startup, the provider tests the model's availability. If the model is deprecated, unrecognized, or unauthorized, the application **fails fast** with an `AIConfigurationError`. It **never silently switches models**.
 
 ```python
 # backend/app/ai/llm/gemini.py
+import logging
+from typing import List, Dict, Any, Optional, AsyncIterator, Type
+from pydantic import BaseModel
 from google import genai
 from google.genai import types
-from app.ai.llm.base import BaseAIProvider, AIResponse, ToolCallRequest
+from google.genai.errors import APIError
+from app.ai.llm.base import BaseAIProvider, AIResponse, ToolCallRequest, TokenUsage, AIStreamChunk
+from app.ai.exceptions import (
+    AIConfigurationError, AIAuthenticationError, AIRateLimitError, AIModelNotFoundError, AIProviderError
+)
+
+logger = logging.getLogger(__name__)
 
 class GoogleGeminiProvider(BaseAIProvider):
     def __init__(self, api_key: str, model_name: str = "gemini-2.5-flash"):
         if not api_key:
-            raise ValueError("GEMINI_API_KEY must be provided.")
-        self.client = genai.Client(api_key=api_key)
+            raise AIConfigurationError("GEMINI_API_KEY environment variable is missing.")
+        if not model_name:
+            raise AIConfigurationError("GEMINI_MODEL environment variable must be specified.")
+            
+        self.api_key = api_key
         self.model_name = model_name
+        self.client = genai.Client(api_key=api_key)
+
+    async def healthcheck(self) -> bool:
+        """Verify model exists and API key is valid. Fail fast on error."""
+        try:
+            # Query model info to ensure model is accessible
+            model_info = self.client.models.get(model=self.model_name)
+            if not model_info:
+                raise AIModelNotFoundError(f"Configured GEMINI_MODEL '{self.model_name}' was not found.")
+            return True
+        except APIError as e:
+            if e.code in (401, 403):
+                raise AIAuthenticationError(f"Gemini API authentication failed: {e.message}") from e
+            elif e.code == 404:
+                raise AIModelNotFoundError(f"Configured GEMINI_MODEL '{self.model_name}' does not exist.") from e
+            elif e.code == 429:
+                raise AIRateLimitError("Gemini API rate limit exceeded during startup check.") from e
+            raise AIConfigurationError(f"Gemini healthcheck failed: {e.message}") from e
 
     async def generate_response(
         self,
-        contents: list,
-        tools: list = None,
-        system_instruction: str = None,
-        temperature: float = 0.2
+        contents: List[Any],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        system_instruction: Optional[str] = None,
+        temperature: float = 0.2,
+        max_output_tokens: Optional[int] = None
     ) -> AIResponse:
         config = types.GenerateContentConfig(
             system_instruction=system_instruction,
             temperature=temperature,
+            max_output_tokens=max_output_tokens,
             tools=tools if tools else None,
+        )
+        try:
+            response = await self.client.aio.models.generate_content(
+                model=self.model_name,
+                contents=contents,
+                config=config
+            )
+            
+            tool_calls = []
+            if response.function_calls:
+                for call in response.function_calls:
+                    tool_calls.append(ToolCallRequest(
+                        name=call.name,
+                        args=dict(call.args)
+                    ))
+
+            usage = TokenUsage()
+            if hasattr(response, "usage_metadata") and response.usage_metadata:
+                usage = TokenUsage(
+                    prompt_tokens=response.usage_metadata.prompt_token_count or 0,
+                    completion_tokens=response.usage_metadata.candidates_token_count or 0,
+                    total_tokens=response.usage_metadata.total_token_count or 0,
+                )
+
+            return AIResponse(
+                text=response.text,
+                tool_calls=tool_calls,
+                usage=usage,
+                raw_response=response
+            )
+        except APIError as e:
+            if e.code == 429:
+                raise AIRateLimitError("Gemini rate limit exceeded.") from e
+            elif e.code in (401, 403):
+                raise AIAuthenticationError("Invalid Gemini API credentials.") from e
+            raise AIProviderError(f"Gemini generation error: {e.message}") from e
+
+    async def generate_structured(
+        self,
+        contents: List[Any],
+        schema: Type[BaseModel],
+        system_instruction: Optional[str] = None,
+        temperature: float = 0.1
+    ) -> BaseModel:
+        config = types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            temperature=temperature,
+            response_mime_type="application/json",
+            response_schema=schema,
         )
         response = await self.client.aio.models.generate_content(
             model=self.model_name,
             contents=contents,
             config=config
         )
-        tool_calls = []
-        if response.function_calls:
-            for call in response.function_calls:
-                tool_calls.append(ToolCallRequest(name=call.name, args=dict(call.args)))
+        return schema.model_validate_json(response.text)
 
-        return AIResponse(
-            text=response.text,
-            tool_calls=tool_calls,
-            raw_response=response
+    async def stream_response(
+        self,
+        contents: List[Any],
+        tools: Optional[List[Dict[str, Any]]] = None,
+        system_instruction: Optional[str] = None,
+        temperature: float = 0.2
+    ) -> AsyncIterator[AIStreamChunk]:
+        config = types.GenerateContentConfig(
+            system_instruction=system_instruction,
+            temperature=temperature,
+            tools=tools if tools else None,
         )
+        response_stream = await self.client.aio.models.generate_content_stream(
+            model=self.model_name,
+            contents=contents,
+            config=config
+        )
+        async for chunk in response_stream:
+            yield AIStreamChunk(
+                text_delta=chunk.text or "",
+                is_complete=False
+            )
+        yield AIStreamChunk(text_delta="", is_complete=True)
 ```
 
 ---
 
-## 4. Controlled Tool Calling Schemas
+## 5. Offline Mock Provider (`MockAIProvider`)
+
+To ensure the deterministic engine, authentication, database migrations, and CI test pipelines function without an active internet connection or API credits, `MockAIProvider` and `MockEmbeddingProvider` are fully implemented:
+
+- **Zero External API:** Never makes network requests.
+- **Deterministic Responses:** Recognizes standard test prompts and responds with pre-computed tool calls or explanations.
+- **Contract Compliant:** Implements all `BaseAIProvider` and `BaseEmbeddingProvider` methods.
+
+---
+
+## 6. Adapter Contract Test Suite
+
+Every provider adapter (Gemini, Mock, and future Qwen) must pass a standardized test suite before deployment:
+
+```python
+# backend/tests/unit/ai/test_provider_contracts.py
+import pytest
+from pydantic import BaseModel
+from app.ai.llm.base import BaseAIProvider
+
+class SampleSchema(BaseModel):
+    summary: str
+    confidence: float
+
+@pytest.mark.asyncio
+async def test_provider_text_generation(provider: BaseAIProvider):
+    res = await provider.generate_response(contents=["Ping"])
+    assert res.text is not None
+    assert res.usage.total_tokens >= 0
+
+@pytest.mark.asyncio
+async def test_provider_structured_output(provider: BaseAIProvider):
+    res = await provider.generate_structured(
+        contents=["Provide a summary with confidence 0.9"],
+        schema=SampleSchema
+    )
+    assert isinstance(res, SampleSchema)
+    assert 0.0 <= res.confidence <= 1.0
+
+@pytest.mark.asyncio
+async def test_provider_tool_calling(provider: BaseAIProvider):
+    tools = [{
+        "name": "search_opportunities",
+        "description": "Search test",
+        "parameters": {"type": "OBJECT", "properties": {"query": {"type": "STRING"}}}
+    }]
+    res = await provider.generate_response(
+        contents=["Search for engineering scholarships in KP"],
+        tools=tools
+    )
+    assert len(res.tool_calls) > 0
+    assert res.tool_calls[0].name == "search_opportunities"
+
+@pytest.mark.asyncio
+async def test_provider_streaming(provider: BaseAIProvider):
+    chunks = []
+    async for chunk in provider.stream_response(contents=["Count 1 to 3"]):
+        chunks.append(chunk)
+    assert len(chunks) > 0
+    assert chunks[-1].is_complete is True
+```
+
+---
+
+## 7. Future Qwen Integration Roadmap (Non-Phase 01)
+
+When a Qwen API key becomes available in the future:
+1. **Scope:** Qwen will be implemented as `QwenProvider(BaseAIProvider)`.
+2. **Switching Complexity:** Switching providers is **not** a simple one-variable swap. It requires:
+   - Validating Qwen endpoint and model compatibility (`qwen-max`, `qwen-turbo`).
+   - Adapting tool-calling serialization to Qwen's specific JSON function schema.
+   - Running and passing the complete Adapter Contract Test Suite.
+   - Verifying multilingual phrasing (Urdu/Pashto) against the prompt guardrails.
+   - If adopting Qwen embeddings: running an explicit vector migration and re-embedding all database records.
+3. **Current Invariant:** Phase 01 does **not** implement Qwen, does **not** require a Qwen API key, and does **not** introduce any runtime dependencies on Qwen.
+
+---
+
+## 8. Controlled Tool Calling Schemas
 
 Gemini is strictly restricted to four read-only tools defined in `backend/app/ai/tools/registry.py`:
 
@@ -187,9 +460,7 @@ Gemini is strictly restricted to four read-only tools defined in `backend/app/ai
 
 ---
 
-## 5. System Prompt & Anti-Hallucination Guardrails
-
-The system instruction strictly binds Gemini to verified ground truth:
+## 9. System Prompt & Anti-Hallucination Guardrails
 
 ```text
 You are AccessAI, an ethical opportunity discovery and application assistance intelligence for Pakistan.
@@ -207,7 +478,7 @@ CRITICAL INVARIANTS:
 
 ---
 
-## 6. Output Grounding Validation & Resilience
+## 10. Output Grounding Validation & Resilience
 
 1. **Regex Grounding Filter:** Before sending any response to the user, the backend verifies that every opportunity title or URL mentioned in Gemini's response text matches an opportunity object returned by a tool call in the same turn.
 2. **Upstream Resilience:** If Gemini returns HTTP 429 (`ResourceExhausted`), the provider applies exponential backoff jitter (up to 3 attempts). If still rate-limited, it falls back to deterministic search.

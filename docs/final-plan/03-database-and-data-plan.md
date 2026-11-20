@@ -103,6 +103,7 @@ CREATE TABLE opportunities (
         'verified', 'pending', 'expired', 'rejected'
     )),
     last_verified_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    rules_version INT DEFAULT 1, -- Incremented on any rule change to invalidate eligibility caches
     is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -137,13 +138,16 @@ CREATE INDEX idx_rules_type ON eligibility_rules(rule_type);
 ```
 
 ### 2.6 Table: `opportunity_embeddings`
-Multilingual vector embeddings (1536 dimensions) for semantic retrieval.
+Multilingual vector embeddings for semantic retrieval.
+> [!NOTE]
+> The vector dimension `768` is coupled specifically to `text-embedding-004` (via `BaseEmbeddingProvider`). If a different embedding model is selected in the future (e.g., a Qwen embedding model with 1024 or 1536 dimensions), vector dimensions differ, requiring an explicit database schema migration and batch re-embedding of all records. Swapping text LLM chat models does not affect this table.
+
 ```sql
 CREATE TABLE opportunity_embeddings (
     opportunity_id UUID PRIMARY KEY REFERENCES opportunities(id) ON DELETE CASCADE,
-    embedding vector(1536) NOT NULL,
+    embedding vector(768) NOT NULL, -- Matched to BaseEmbeddingProvider (text-embedding-004, 768d)
     chunk_text TEXT NOT NULL,
-    model_name VARCHAR(100) NOT NULL,
+    model_name VARCHAR(100) NOT NULL DEFAULT 'text-embedding-004',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -213,11 +217,30 @@ CREATE TABLE admin_audit_logs (
 
 ## 3. Data Integrity & Ingestion Rules
 
-1. **Aggregator Blacklist Enforcement:**
-   URLs matching known scraper blogs (`ilmkidunya.com`, `opportunitiescorners.com`, `scholarshipscorner.website`, `parhopakistan.com`) are automatically blocked upon opportunity creation.
-2. **SSRF Guard:**
-   Admin-submitted URLs are verified using DNS resolution. Any target resolving to private IP ranges (`127.0.0.1`, `10.0.0.0/8`, `192.168.0.0/16`, `169.254.169.254`) is rejected.
-3. **Profile Fingerprinting:**
-   In-memory SHA-256 fingerprinting hashes the user's eligibility criteria (`education_level:province:cgpa:income:skills`) to cache deterministic match results, preventing redundant evaluations.
-4. **Seed Dataset:**
-   21 verified Pakistani opportunities across federal and provincial schemes are maintained in `data/seed/opportunities.json`.
+1. **Reviewed Source Registry & Official Domain Policy:**
+   - Institutional top-level domains such as `.edu.pk` and `.gov.pk` represent **potential official sources**, but are **not treated as automatic proof of authority**.
+   - All opportunities must be linked to a reviewed official source registry (HEC, provincial education boards, accredited universities, verified government departments).
+   - Ingestion requires retaining official-source evidence, including the exact `source_url` and a `verbatim_quote` from the published circular or gazette notification before setting `verification_status = 'verified'`.
+
+2. **Aggregator Blacklist as a Supplementary Filter:**
+   - URLs matching known ad-revenue scraper blogs (`ilmkidunya.com`, `opportunitiescorners.com`, `scholarshipscorner.website`, `parhopakistan.com`) are rejected immediately.
+   - **Crucial Distinction:** The aggregator blacklist serves purely as a **preliminary negative filter**, not the primary verification mechanism. Dropping known scrapers does not validate authenticity; only positive verification against the reviewed source registry establishes verified status.
+
+3. **Hardened SSRF Protection:**
+   - Any external URL submitted for administrative verification or document ingestion must pass rigorous SSRF inspection:
+     - Protocol restriction: Only `https://` (preferred) and `http://`.
+     - DNS Resolution & Pinning: Hostnames are resolved to IP addresses prior to connection and pinned to prevent DNS rebinding attacks.
+     - IPv4 Filtering: Rejects loopback (`127.0.0.0/8`), private (RFC 1918: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), carrier-grade NAT (`100.64.0.0/10`), and link-local (`169.254.0.0/16`).
+     - IPv6 Filtering: Rejects loopback (`::1`), link-local (`fe80::/10`), unique-local (`fc00::/7`), and IPv4-mapped IPv6 (`::ffff:0:0/96`).
+     - Cloud Metadata Guard: Explicitly blocks AWS/GCP/Azure link-local metadata endpoints (`169.254.169.254`, `fd00:ec2::254`).
+     - Redirect Re-validation: Followed HTTP 3xx redirects re-invoke the complete IP validation logic at every redirect hop.
+
+4. **Rules-Versioned Profile Fingerprint Caching:**
+   - The deterministic eligibility engine computes a SHA-256 fingerprint from sanitized user attributes: `sha256(f"{education_level}:{province}:{cgpa}:{income}:{skills}")`.
+   - The cache key incorporates the opportunity ID, the opportunity's rules version, and the profile fingerprint:
+     `elig:{opportunity_id}:v{rules_version}:{profile_fingerprint}`
+   - Whenever an administrator modifies eligibility criteria, the opportunity's `rules_version` increments, instantly invalidating all cached results for that opportunity.
+   - Note: Sub-millisecond cache latency represents an aspirational engineering performance target to benchmark, not a guaranteed architectural claim.
+
+5. **Seed Dataset:**
+   - 21 verified Pakistani opportunities across federal and provincial schemes are maintained in `data/seed/opportunities.json`.
