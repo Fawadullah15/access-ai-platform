@@ -1,0 +1,147 @@
+[
+  {
+    "id": "7f87c956-6218-4b72-913a-a9da13db0f61",
+    "title": "KP IT Board Undergraduate IT Scholarship",
+    "category": "scholarship",
+    "provider": "Khyber Pakhtunkhwa Information Technology Board (KPITB)",
+    "description": "Financial support covering 100% tuition and monthly stipend for undergraduate students enrolled in Computer Science, Software Engineering, and AI disciplines in public universities across KP.",
+    "funding_type": "fully_funded",
+    "funding_amount": "100% Tuition Fee + PKR 15,000 monthly stipend",
+    "deadline": "2026-12-15",
+    "application_url": "https://kpitb.gov.pk/scholarships",
+    "source_url": "https://kpitb.gov.pk",
+    "verification_status": "verified",
+    "last_verified_at": "2026-11-15T00:00:00Z",
+    "rules": [
+      {
+        "rule_type": "min_education",
+        "rule_value": {"levels": ["Undergraduate"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "allowed_provinces",
+        "rule_value": {"provinces": ["Khyber Pakhtunkhwa"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "min_cgpa",
+        "rule_value": {"min_cgpa": 3.0},
+        "is_mandatory": true
+      }
+    ]
+  },
+  {
+    "id": "e4b52994-6b21-4f18-a6e3-289b4f9812cc",
+    "title": "HEC Need-Based Undergraduate Scholarship Program",
+    "category": "scholarship",
+    "provider": "Higher Education Commission (HEC) Pakistan",
+    "description": "Needs-based scholarship providing tuition fee coverage and living allowance to financially disadvantaged students enrolled in HEC-recognized public universities across Pakistan.",
+    "funding_type": "fully_funded",
+    "funding_amount": "Full Tuition Fee + PKR 6,000 monthly living allowance",
+    "deadline": "2026-10-31",
+    "application_url": "https://www.hec.gov.pk/english/services/students/HEC-Need-Based-Scholarships",
+    "source_url": "https://www.hec.gov.pk",
+    "verification_status": "verified",
+    "last_verified_at": "2026-11-10T00:00:00Z",
+    "rules": [
+      {
+        "rule_type": "min_education",
+        "rule_value": {"levels": ["Undergraduate"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "allowed_countries",
+        "rule_value": {"countries": ["Pakistan"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "max_income",
+        "rule_value": {"max_monthly_pkr": 60000},
+        "is_mandatory": true
+      }
+    ]
+  },
+  {
+    "id": "92182d3b-9e45-4221-a3f1-4f8101a09d3e",
+    "title": "PEEF Master's Level Scholarship Program",
+    "category": "scholarship",
+    "provider": "Punjab Educational Endowment Fund (PEEF)",
+    "description": "Merit and need-based scholarship for deserving students residing in Punjab who have secured at least 60% marks in graduation and are pursuing a Master's or MS degree.",
+    "funding_type": "partially_funded",
+    "funding_amount": "100% Tuition Fee + PKR 5,000 monthly stipend",
+    "deadline": "2026-11-30",
+    "application_url": "https://peef.punjab.gov.pk/masters-level-scholarships",
+    "source_url": "https://peef.punjab.gov.pk",
+    "verification_status": "verified",
+    "last_verified_at": "2026-11-01T00:00:00Z",
+    "rules": [
+      {
+        "rule_type": "min_education",
+        "rule_value": {"levels": ["Graduate"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "allowed_provinces",
+        "rule_value": {"provinces": ["Punjab"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "max_income",
+        "rule_value": {"max_monthly_pkr": 50000},
+        "is_mandatory": true
+      }
+    ]
+  },
+  {
+    "id": "f51201cb-8d63-4412-bc78-755490ae31d4",
+    "title": "Systems Limited Tech Apprenticeship Program",
+    "category": "internship",
+    "provider": "Systems Limited Pakistan",
+    "description": "Six-month paid technical apprenticeship for fresh computer science and software engineering graduates in Lahore, Karachi, and Islamabad with potential for full-time employment.",
+    "funding_type": "paid",
+    "funding_amount": "PKR 55,000 monthly stipend",
+    "deadline": "2026-12-31",
+    "application_url": "https://systemsltd.com/careers/fresh-graduates",
+    "source_url": "https://systemsltd.com",
+    "verification_status": "verified",
+    "last_verified_at": "2026-11-18T00:00:00Z",
+    "rules": [
+      {
+        "rule_type": "min_education",
+        "rule_value": {"levels": ["Undergraduate", "Graduate"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "required_skills",
+        "rule_value": {"skills": ["Python", "Java", "C#", "JavaScript"], "match_all": false},
+        "is_mandatory": true
+      }
+    ]
+  },
+  {
+    "id": "b13a8904-2041-48e3-bb39-65a8df2501a9",
+    "title": "NAVTTC Hi-Tech Prime Minister Youth Skills Program",
+    "category": "vocational",
+    "provider": "National Vocational & Technical Training Commission (NAVTTC)",
+    "description": "Free 3 to 6-month hands-on vocational courses in Artificial Intelligence, Cloud Computing, Cyber Security, and Full-Stack Development across certified technical centers in Pakistan.",
+    "funding_type": "fully_funded",
+    "funding_amount": "Free Tuition + Certification Exam Sponsorship",
+    "deadline": "2026-12-20",
+    "application_url": "https://nsis.navttc.gov.pk/",
+    "source_url": "https://navttc.gov.pk",
+    "verification_status": "verified",
+    "last_verified_at": "2026-11-12T00:00:00Z",
+    "rules": [
+      {
+        "rule_type": "min_education",
+        "rule_value": {"levels": ["Intermediate", "Undergraduate"]},
+        "is_mandatory": true
+      },
+      {
+        "rule_type": "age_range",
+        "rule_value": {"min_age": 18, "max_age": 35},
+        "is_mandatory": true
+      }
+    ]
+  }
+]
