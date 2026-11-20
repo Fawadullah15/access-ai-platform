@@ -66,32 +66,21 @@ docker compose ps
 
 ### Step 3: Backend Setup & Migrations
 
-```bash
-# 1. Create and activate a Python virtual environment
-python -m venv .venv
-
-# On Windows (PowerShell):
-.venv\Scripts\Activate.ps1
-# On macOS / Linux:
-# source .venv/bin/activate
-
-# 2. Upgrade pip and install all backend dependencies
-pip install --upgrade pip
+```powershell
+# 1. Install backend dependencies (from backend directory)
+cd backend
 pip install -r requirements.txt
 
-# 3. Apply database migrations to create all 11 core tables
-alembic upgrade head
-
-# 4. Seed verified Pakistani educational opportunities (21 curated records)
-python -m scripts.seed_opportunities
+# 2. Apply database migrations to create initial tables (users, profiles)
+python -m alembic upgrade head
 ```
 
 ---
 
 ### Step 4: Run Backend Development Server
 
-```bash
-# Start FastAPI with hot reload on port 8000
+```powershell
+# Start FastAPI server on port 8000 (from backend directory)
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
@@ -104,9 +93,9 @@ Verify backend services:
 
 ### Step 5: Frontend Setup & Dev Server
 
-Open a new terminal window:
+Open a new PowerShell terminal window:
 
-```bash
+```powershell
 # 1. Navigate to the frontend directory
 cd frontend
 
@@ -119,7 +108,7 @@ npm run dev
 
 Verify frontend application:
 - Open your browser to [http://localhost:5173](http://localhost:5173).
-- The AccessAI landing page will load with English, Urdu, and Pashto localization support.
+- The AccessAI landing page, registration, login, and user profile views will load.
 
 ---
 
@@ -127,30 +116,20 @@ Verify frontend application:
 
 ### 3.1 Backend Test Execution
 
-```bash
-# Run all unit tests (including deterministic eligibility engine)
-pytest tests/unit/ -v
-
-# Run deterministic eligibility engine tests with coverage
-pytest tests/unit/test_eligibility_engine.py --cov=app/services/eligibility_engine -v
-
-# Run integration tests against database
-pytest tests/integration/ -v
-
-# Run full test suite with HTML coverage report
-pytest --cov=app --cov-report=html
+```powershell
+# Run all backend tests (23 tests covering auth, profiles, infrastructure)
+python -m pytest backend/tests -c backend/pytest.ini -v
 ```
 
 ### 3.2 Frontend Test Execution
 
-```bash
+```powershell
+# Run all frontend tests (7 tests covering auth validation, protected routes, profiles)
 cd frontend
-
-# Run component and store tests
 npm run test
 
-# Run Playwright end-to-end browser tests (headless)
-npx playwright test
+# Build production bundle
+npm run build
 ```
 
 ### 3.3 AI Grounding Benchmark Evaluation

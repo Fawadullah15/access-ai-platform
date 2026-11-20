@@ -45,6 +45,8 @@ dist-ssr/
 .env.*.local
 *.pem
 *.key
+*.db
+*.sqlite*
 
 # IDE & OS
 .vscode/

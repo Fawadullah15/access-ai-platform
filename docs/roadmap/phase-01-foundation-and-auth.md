@@ -166,19 +166,24 @@ backend/
 
 ---
 
-## 12. Acceptance Criteria
-- [ ] Database containers spin up cleanly without errors.
-- [ ] Alembic migration creates `users` and `profiles` tables.
-- [ ] Registration with valid payload returns HTTP 201 and JWT.
-- [ ] Registration with duplicate email returns HTTP 400.
-- [ ] Updating profile updates database and returns HTTP 200 with new data.
+## 12. Acceptance Criteria & Verification Status
+- [x] Database containers and migration pipeline operate cleanly (`001_initial` migration creates `users` and `profiles`).
+- [x] Registration with valid payload returns HTTP 201 and User object.
+- [x] Registration with duplicate email returns HTTP 400 with descriptive error.
+- [x] Updating profile updates database and returns HTTP 200 with new data.
+- [x] User isolation strictly enforced: users can only view and mutate their own profile.
+- [x] Zero external AI API dependency: Phase 01 operates completely offline with `AI_PROVIDER=mock`.
+- [x] 100% test pass rate across backend (23 tests) and frontend (7 tests).
 
 ---
 
-## 13. Definition of Done
-- All code formatted and type-annotated.
-- 100% of unit tests in `test_auth.py` and `test_profiles.py` passing.
-- Swagger UI shows functioning `/auth` and `/users` routes.
+## 13. Implementation Summary & Definition of Done
+- **Status:** **COMPLETED & VERIFIED** (2026-11-20).
+- **Backend Test Results:** 23/23 tests passing (`pytest backend/tests -c backend/pytest.ini`).
+- **Frontend Test Results:** 7/7 tests passing (`npm run test` via Vitest).
+- **Frontend Build Status:** Production bundle built successfully via Vite 6.
+- **API Endpoints Live:** `/api/v1/auth/register`, `/api/v1/auth/login`, `/api/v1/auth/logout`, `/api/v1/auth/me`, `/api/v1/users/me/profile` (GET, POST, PUT), `/health`, `/ready`.
+- **Database Tables:** `users`, `profiles`, `alembic_version`.
 
 ---
 

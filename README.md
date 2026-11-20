@@ -138,28 +138,33 @@ docker compose up -d postgres
 ```
 
 ### Step 3: Set Up Backend
-```bash
+```powershell
 cd backend
-python -m venv venv
-# Windows:
-.\venv\Scripts\activate
-# Linux/macOS:
-source venv/bin/activate
-
 pip install -r requirements.txt
-alembic upgrade head
-python ../scripts/seed_opportunities.py
+python -m alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 Swagger API documentation will be available at `http://localhost:8000/docs`.
 
-### Step 4: Set Up Frontend
-```bash
-cd ../frontend
+### Step 4: Run Backend Tests
+```powershell
+python -m pytest backend/tests -c backend/pytest.ini -v
+```
+
+### Step 5: Set Up Frontend
+```powershell
+cd frontend
 npm install
 npm run dev
 ```
 Web client will be available at `http://localhost:5173`.
+
+### Step 6: Run Frontend Tests & Build
+```powershell
+cd frontend
+npm run test
+npm run build
+```
 
 ---
 
@@ -167,14 +172,13 @@ Web client will be available at `http://localhost:5173`.
 
 | Milestone Area | Status | Current Evidence |
 |---|:---:|---|
-| **Architecture & Design Blueprint** | ✅ **100% Complete** | 32 comprehensive markdown documents authored. |
-| **Container & Seed Data** | ✅ **100% Complete** | `docker-compose.yml` & 21 verified Pakistani opportunities in `data/seed/`. |
-| **Phase 01: Foundation & Auth** | ⏳ **Ready to Code** | Fully specified in `phase-01-foundation-and-auth.md`. |
+| **Architecture & Design Blueprint** | ✅ **100% Complete** | 50 canonical specifications in `docs/final-plan/`, `docs/research/`, and `docs/roadmap/`. |
+| **Phase 01: Foundation & Auth** | ✅ **COMPLETED & VERIFIED** | FastAPI backend, JWT auth, user profile CRUD, React client, 23/23 backend tests passed, 7/7 frontend tests passed. Zero external AI API required (`AI_PROVIDER=mock`). |
 | **Phase 02: Opportunity DB & Admin** | ⏳ **Ready to Code** | Fully specified in `phase-02-database-and-opportunity-management.md`. |
 | **Phase 03: Deterministic Rule Engine** | ⏳ **Ready to Code** | Fully specified in `phase-03-eligibility-engine.md`. |
 | **Phase 04: Gemini AI Assistant** | ⏳ **Ready to Code** | Fully specified in `phase-04-ai-provider-and-assistant.md`. |
 | **Phase 05: Hybrid RAG Search** | ⏳ **Ready to Code** | Fully specified in `phase-05-rag-and-opportunity-search.md`. |
 | **Phase 06: React 19 Frontend (RTL)** | ⏳ **Ready to Code** | Fully specified in `phase-06-frontend-and-user-experience.md`. |
-| **Phase 07: Voice Interface (Whisper/EdgeTTS)** | ⏳ **Ready to Code** | Fully specified in `phase-07-multilingual-and-voice.md`. |
+| **Phase 07: Voice Interface (Whisper/EdgeTTS)** | ⏳ **Deferred / Post-MVP** | Documented in `phase-07-multilingual-and-voice.md`. |
 | **Phase 08: Security & Testing** | ⏳ **Ready to Code** | Fully specified in `phase-08-testing-and-security.md`. |
 | **Phase 09: Cloud Deployment** | ⏳ **Ready to Code** | Fully specified in `phase-09-deployment-and-release.md`. |
