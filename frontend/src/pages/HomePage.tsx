@@ -1,90 +1,323 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ShieldCheck, BookOpen, Globe2, ArrowRight } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  ChevronDown,
+  ArrowRight,
+  ArrowDown,
+  Shield,
+  Zap,
+  Globe,
+  TrendingUp,
+  GraduationCap,
+  Briefcase,
+  Laptop,
+  BarChart2,
+  Star,
+  MessageCircle,
+} from 'lucide-react';
 
+// ── Popular search tags ───────────────────────────────────────────────────────
+const POPULAR_SEARCHES = ['Scholarships', 'Government Jobs', 'Internships', 'Training Programs', 'Study Abroad'];
+
+// ── Location options ──────────────────────────────────────────────────────────
+const LOCATIONS = [
+  'All Pakistan',
+  'Punjab',
+  'Sindh',
+  'KPK',
+  'Balochistan',
+  'Islamabad',
+  'AJK',
+  'Gilgit-Baltistan',
+];
+
+// ── Feature pillars ───────────────────────────────────────────────────────────
+const FEATURES = [
+  {
+    icon: <Shield size={28} />,
+    title: 'Verified Opportunities',
+    subtitle: 'Trusted and authentic sources',
+    color: '#6366F1',
+  },
+  {
+    icon: <Zap size={28} />,
+    title: 'AI-Powered Guidance',
+    subtitle: 'Get personalized advice',
+    color: '#F59E0B',
+  },
+  {
+    icon: <Globe size={28} />,
+    title: 'Multilingual Support',
+    subtitle: 'Pashto · Urdu · English',
+    color: '#3B82F6',
+  },
+  {
+    icon: <TrendingUp size={28} />,
+    title: 'Build a Better Future',
+    subtitle: 'Your growth, our mission',
+    color: '#10B981',
+  },
+];
+
+// ── Opportunity categories ────────────────────────────────────────────────────
+const CATEGORIES = [
+  {
+    icon: <GraduationCap size={32} />,
+    title: 'Scholarships',
+    subtitle: 'Fund your education',
+    color: '#6366F1',
+    bg: '#EEF2FF',
+  },
+  {
+    icon: <Briefcase size={32} />,
+    title: 'Internships',
+    subtitle: 'Gain experience',
+    color: '#F59E0B',
+    bg: '#FFFBEB',
+  },
+  {
+    icon: <Laptop size={32} />,
+    title: 'Jobs',
+    subtitle: 'Find your career',
+    color: '#3B82F6',
+    bg: '#EFF6FF',
+  },
+  {
+    icon: <BarChart2 size={32} />,
+    title: 'Training Programs',
+    subtitle: 'Develop new skills',
+    color: '#10B981',
+    bg: '#ECFDF5',
+  },
+  {
+    icon: <Star size={32} />,
+    title: 'Other Opportunities',
+    subtitle: 'Explore more',
+    color: '#F59E0B',
+    bg: '#FFFBEB',
+  },
+];
+
+// ── Main Component ────────────────────────────────────────────────────────────
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [location, setLocation] = useState('All Pakistan');
+  const [locationOpen, setLocationOpen] = useState(false);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    // Connect to search when Phase 02 is implemented
+    if (searchQuery.trim()) {
+      console.log('Searching for:', searchQuery, 'in', location);
+    }
+  };
+
+  const handlePopularSearch = (tag: string) => {
+    setSearchQuery(tag);
+  };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-stone-50">
-      {/* Hero Section */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12 text-center">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 bg-emerald-100/70 border border-emerald-300 text-emerald-900 rounded-full text-xs font-semibold uppercase tracking-wider mb-6">
-          <span>Official Phase 01 Foundation</span>
+    <div className="homepage">
+      {/* ── HERO SECTION ──────────────────────────────────────────────────── */}
+      <section className="hero-section">
+        {/* Background image with gradient overlay */}
+        <div className="hero-bg">
+          <div className="hero-bg-gradient" />
         </div>
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-gray-950 tracking-tight leading-tight">
-          Every Opportunity, <br className="hidden sm:inline" />
-          <span className="text-emerald-900">Within Everyone's Reach.</span>
-        </h1>
-        <p className="mt-5 text-base sm:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
-          AccessAI is Pakistan's dedicated opportunity discovery platform for students, job seekers, and career changers. Built for regional inclusion in Pashto, Urdu, and English.
-        </p>
 
-        {/* Action Buttons */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          {user ? (
-            <Link
-              to="/profile"
-              className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 bg-emerald-900 hover:bg-emerald-950 text-white font-medium rounded-md shadow-sm transition-colors text-sm"
-            >
-              <span>Manage My Profile</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          ) : (
-            <>
-              <Link
-                to="/register"
-                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 bg-emerald-900 hover:bg-emerald-950 text-white font-medium rounded-md shadow-sm transition-colors text-sm"
+        {/* Hero content */}
+        <div className="hero-content">
+          {/* Badge */}
+          <div className="hero-badge">
+            <span className="hero-badge-dot" />
+            Pakistan's AI-Powered Opportunity Platform
+          </div>
+
+          {/* Headline */}
+          <h1 className="hero-headline">
+            Your Gateway to <br />
+            Better{' '}
+            <span className="hero-headline-accent">Opportunities</span>
+          </h1>
+
+          {/* Subheadline */}
+          <p className="hero-subheadline">
+            Discover scholarships, internships, jobs and more — powered by AI,<br className="hero-br" />
+            in your language:{' '}
+            <span className="lang-pashto">Pashto</span>,{' '}
+            <span className="lang-urdu">Urdu</span> or{' '}
+            <span className="lang-english">English</span>.
+          </p>
+
+          {/* Search Bar */}
+          <form className="search-form" onSubmit={handleSearch}>
+            <div className="search-bar">
+              {/* Query input */}
+              <div className="search-input-wrapper">
+                <Search size={18} className="search-icon" />
+                <input
+                  type="text"
+                  className="search-input"
+                  placeholder="Search for scholarships, jobs, internships..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  aria-label="Search opportunities"
+                />
+              </div>
+
+              {/* Divider */}
+              <div className="search-divider" />
+
+              {/* Location dropdown */}
+              <div className="search-location-wrapper">
+                <MapPin size={16} className="location-icon" />
+                <div className="location-dropdown">
+                  <button
+                    type="button"
+                    className="location-btn"
+                    onClick={() => setLocationOpen(!locationOpen)}
+                    aria-expanded={locationOpen}
+                    aria-label="Select location"
+                  >
+                    <span>{location}</span>
+                    <ChevronDown size={14} />
+                  </button>
+                  {locationOpen && (
+                    <div className="location-menu">
+                      {LOCATIONS.map(loc => (
+                        <button
+                          key={loc}
+                          type="button"
+                          className={`location-option${location === loc ? ' location-option-active' : ''}`}
+                          onClick={() => { setLocation(loc); setLocationOpen(false); }}
+                        >
+                          {loc}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Search button */}
+              <button type="submit" className="search-btn">
+                <ArrowRight size={18} />
+                <span>Search</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Popular searches */}
+          <div className="popular-searches">
+            <span className="popular-label">🔥 Popular Searches:</span>
+            {POPULAR_SEARCHES.map(tag => (
+              <button
+                key={tag}
+                type="button"
+                className="popular-tag"
+                onClick={() => handlePopularSearch(tag)}
               >
-                <span>Create Student Account</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/login"
-                className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-3 bg-white hover:bg-gray-50 text-gray-800 font-medium rounded-md border border-gray-300 transition-colors text-sm"
-              >
-                <span>Sign In to Existing Account</span>
-              </Link>
-            </>
-          )}
+                {tag}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Feature pillars bar */}
+        <div className="features-bar">
+          <div className="features-bar-inner">
+            {FEATURES.map((f, i) => (
+              <React.Fragment key={f.title}>
+                <div className="feature-pill">
+                  <span className="feature-icon" style={{ color: f.color }}>
+                    {f.icon}
+                  </span>
+                  <div className="feature-text">
+                    <span className="feature-title">{f.title}</span>
+                    <span className="feature-subtitle">{f.subtitle}</span>
+                  </div>
+                </div>
+                {i < FEATURES.length - 1 && <div className="feature-divider" />}
+              </React.Fragment>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Trust Pillars */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-            <div className="w-10 h-10 bg-emerald-50 text-emerald-900 rounded-md flex items-center justify-center mb-4">
-              <ShieldCheck className="w-5 h-5" />
+      {/* ── OPPORTUNITY CATEGORIES SECTION ───────────────────────────────── */}
+      <section className="categories-section">
+        {/* Wave decoration at top */}
+        <div className="categories-wave" aria-hidden="true">
+          <svg viewBox="0 0 1440 60" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,0 C360,60 1080,60 1440,0 L1440,60 L0,60 Z" fill="white" />
+          </svg>
+        </div>
+
+        <div className="categories-container">
+          {/* Section header */}
+          <div className="categories-header">
+            <div className="section-eyebrow">
+              <div className="eyebrow-line" />
+              <span className="eyebrow-text">Explore Opportunities</span>
+              <div className="eyebrow-line" />
             </div>
-            <h3 className="text-base font-bold text-gray-900">Verified Opportunities</h3>
-            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-              Every scholarship, internship, and grant links directly to authentic institutional portals (HEC, provincial boards, universities). No scraper blogs.
-            </p>
+            <h2 className="categories-title">
+              Opportunities for Every <span className="title-accent">Dream</span>
+            </h2>
+            <p className="categories-subtitle">Find the right opportunity in the right language</p>
           </div>
 
-          <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-            <div className="w-10 h-10 bg-emerald-50 text-emerald-900 rounded-md flex items-center justify-center mb-4">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900">Deterministic Eligibility</h3>
-            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-              Transparent, mathematical qualification checking based strictly on published circulars. Never guessed or hallucinated by generative AI.
-            </p>
+          {/* Category cards */}
+          <div className="category-cards">
+            {CATEGORIES.map(cat => (
+              <button key={cat.title} className="category-card" type="button">
+                <span className="category-icon" style={{ background: cat.bg, color: cat.color }}>
+                  {cat.icon}
+                </span>
+                <div className="category-info">
+                  <span className="category-title">{cat.title}</span>
+                  <span className="category-sub">{cat.subtitle}</span>
+                </div>
+                <span className="category-arrow" style={{ color: cat.color }}>
+                  <ArrowRight size={18} />
+                </span>
+              </button>
+            ))}
           </div>
 
-          <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-            <div className="w-10 h-10 bg-emerald-50 text-emerald-900 rounded-md flex items-center justify-center mb-4">
-              <Globe2 className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900">Trilingual Access</h3>
-            <p className="mt-2 text-sm text-gray-600 leading-relaxed">
-              Architected for Pakistan's national and regional linguistic fabric with native Pashto (پښتو), Urdu (اردو), and English support.
-            </p>
+          {/* Scroll down indicator */}
+          <div className="scroll-indicator">
+            <button className="scroll-btn" type="button" aria-label="Scroll down">
+              <ArrowDown size={20} />
+            </button>
           </div>
         </div>
       </section>
+
+      {/* ── AUTH PROMPT (if not logged in) ───────────────────────────────── */}
+      {!user && (
+        <section className="auth-prompt-section">
+          <div className="auth-prompt-inner">
+            <p className="auth-prompt-text">
+              Create your free account to save opportunities and check your eligibility instantly.
+            </p>
+            <div className="auth-prompt-actions">
+              <Link to="/register" className="auth-cta-primary">Get Started Free</Link>
+              <Link to="/login" className="auth-cta-secondary">Sign In</Link>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── CHAT BUBBLE (floating) ──────────────────────────────────────── */}
+      <button className="chat-bubble" type="button" aria-label="Open AI Assistant">
+        <MessageCircle size={22} />
+      </button>
     </div>
   );
 };
