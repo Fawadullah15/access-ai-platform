@@ -32,10 +32,11 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
     if (user?.email) {
       return user.email.slice(0, 2).toUpperCase();
     }
-    return 'AI';
+    return 'GV';
   };
 
-  const displayName = user?.email?.split('@')[0] || 'Learner';
+  const displayName = user?.email?.split('@')[0] || 'Guest Visitor';
+  const roleSubtitle = user ? `${user.role || 'Member'} · Pakistan` : 'Public Access · Pakistan';
 
   return (
     <div className="app-shell">
@@ -45,7 +46,7 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           <span>{getInitials()}</span>
           <div>
             <strong>{displayName}</strong>
-            <small>{user?.role || 'Member'} · Pakistan</small>
+            <small>{roleSubtitle}</small>
           </div>
         </div>
         <nav>
@@ -85,9 +86,15 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
           <button type="button">
             <Icon name="globe" size={18} /> English <span>⌄</span>
           </button>
-          <button type="button" onClick={handleLogout}>
-            <Icon name="logout" size={18} /> Sign out
-          </button>
+          {user ? (
+            <button type="button" onClick={handleLogout}>
+              <Icon name="logout" size={18} /> Sign out
+            </button>
+          ) : (
+            <button type="button" onClick={() => navigate('/login')}>
+              <Icon name="user" size={18} /> Sign in
+            </button>
+          )}
         </div>
       </aside>
 
@@ -153,24 +160,45 @@ export const AppShell: React.FC<AppShellProps> = ({ children }) => {
                 </a>
               )
             ))}
-            <button
-              type="button"
-              onClick={handleLogout}
-              style={{
-                color: '#f87171',
-                background: 'none',
-                border: 'none',
-                padding: '8px 12px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                fontSize: '14px',
-                textAlign: 'left',
-              }}
-            >
-              <Icon name="logout" size={18} />
-              Sign out
-            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{
+                  color: '#f87171',
+                  background: 'none',
+                  border: 'none',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  fontSize: '14px',
+                  textAlign: 'left',
+                }}
+              >
+                <Icon name="logout" size={18} />
+                Sign out
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate('/login')}
+                style={{
+                  color: '#60a5fa',
+                  background: 'none',
+                  border: 'none',
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  fontSize: '14px',
+                  textAlign: 'left',
+                }}
+              >
+                <Icon name="user" size={18} />
+                Sign in
+              </button>
+            )}
           </div>
         )}
 

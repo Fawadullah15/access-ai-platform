@@ -17,10 +17,30 @@ export const OpportunityDetailsPage: React.FC = () => {
         ← Back to results
       </button>
 
+      <div
+        style={{
+          padding: '10px 16px',
+          background: 'rgba(59, 130, 246, 0.08)',
+          border: '1px solid rgba(59, 130, 246, 0.25)',
+          borderRadius: '10px',
+          color: '#1e40af',
+          fontSize: '13px',
+          margin: '16px 0 20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+        }}
+      >
+        <span style={{ fontSize: '16px' }}>ℹ️</span>
+        <span>
+          <strong>Design Preview:</strong> This opportunity detail view demonstrates the Figma design system. Live criteria parsing, authentic source citations, and verified deadline synchronization will be connected in Phase 2.
+        </span>
+      </div>
+
       <div className="details-head">
         <div className="org-mark mark-0">HEC</div>
         <div>
-          <span className="type-badge">Scholarship · Verified</span>
+          <span className="type-badge">Scholarship · Design Preview</span>
           <h1>HEC Need-Based Scholarship 2025</h1>
           <p>Higher Education Commission · All Pakistan</p>
         </div>

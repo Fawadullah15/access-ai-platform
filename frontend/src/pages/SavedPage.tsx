@@ -77,6 +77,26 @@ export const SavedPage: React.FC = () => {
         </div>
       </div>
 
+      <div
+        style={{
+          padding: '10px 16px',
+          background: 'rgba(59, 130, 246, 0.08)',
+          border: '1px solid rgba(59, 130, 246, 0.25)',
+          borderRadius: '10px',
+          color: '#1e40af',
+          fontSize: '13px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+        }}
+      >
+        <span style={{ fontSize: '16px' }}>ℹ️</span>
+        <span>
+          <strong>Design Preview:</strong> Saved bookmarks and application progress cards show Figma design system mockups. User-specific persistent bookmarks and tracker database tables will be connected in Phase 2.
+        </span>
+      </div>
+
       <div className="tabs">
         <button
           type="button"

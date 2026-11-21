@@ -47,6 +47,26 @@ export const AssistantPage: React.FC = () => {
           </button>
         </header>
 
+        <div
+          style={{
+            padding: '10px 16px',
+            background: 'rgba(59, 130, 246, 0.08)',
+            border: '1px solid rgba(59, 130, 246, 0.25)',
+            borderRadius: '10px',
+            color: '#1e40af',
+            fontSize: '13px',
+            marginBottom: '20px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+          }}
+        >
+          <span style={{ fontSize: '16px' }}>ℹ️</span>
+          <span>
+            <strong>Design Preview:</strong> This interactive chat screen represents the Figma conversational interface. In accordance with Phase 1 offline boundaries, external AI model endpoints (Gemini / Qwen) remain unintegrated and will connect in future phases.
+          </span>
+        </div>
+
         <div className="conversation">
           <div className="ai-message">
             <span className="assistant-mark">

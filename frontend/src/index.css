@@ -2232,7 +2232,14 @@ footer > small {
   .category-card:first-child,
   .category-card:last-child {
     width: 100%;
-    min-height: 150px;
+    min-height: 180px;
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+  }
+  .category-card div {
+    position: static;
+    margin-top: 14px;
   }
   .impact { padding: 60px 18px; }
   .impact-grid { grid-template-columns: 1fr 1fr; }

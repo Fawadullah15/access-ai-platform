@@ -81,7 +81,7 @@ export const DashboardPage: React.FC = () => {
         <div>
           <span>OVERVIEW · ACCESSAI</span>
           <h1>Good morning, {displayName}.</h1>
-          <p>Verified opportunities matched to your profile and educational background.</p>
+          <p>Opportunities matched to your profile and educational background.</p>
         </div>
         <button
           type="button"
@@ -90,6 +90,26 @@ export const DashboardPage: React.FC = () => {
         >
           Find opportunities <Icon name="arrow" />
         </button>
+      </div>
+
+      <div
+        style={{
+          padding: '10px 16px',
+          background: 'rgba(59, 130, 246, 0.08)',
+          border: '1px solid rgba(59, 130, 246, 0.25)',
+          borderRadius: '10px',
+          color: '#1e40af',
+          fontSize: '13px',
+          marginBottom: '20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px',
+        }}
+      >
+        <span style={{ fontSize: '16px' }}>ℹ️</span>
+        <span>
+          <strong>Phase 1 Preview:</strong> Application tracking items and opportunity matches below show Figma design mockups. Profile strength is calculated dynamically from your live profile data. Full matching will connect in Phase 2.
+        </span>
       </div>
 
       <section className="dashboard-grid">
