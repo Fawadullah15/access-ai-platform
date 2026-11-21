@@ -1,30 +1,36 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ChevronDown, Globe, Home, Bot, Info, LogOut, User as UserIcon } from 'lucide-react';
+import { ChevronDown, Globe, Home, User as UserIcon, LogOut } from 'lucide-react';
 
-// AccessAI brand logo — triangular "A" mark matching the reference image exactly
+// AccessAI Logo icon: Modern two-tone faceted gradient 'A'
 const AccessAILogo: React.FC = () => (
-  <svg width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <svg width="34" height="34" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="logoGrad" x1="0" y1="0" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#4F9CF9" />
-        <stop offset="45%" stopColor="#5B6CF0" />
-        <stop offset="100%" stopColor="#9B59F5" />
+      {/* Left blue-cyan stroke */}
+      <linearGradient id="logoLeftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#00D2FF" />
+        <stop offset="60%" stopColor="#0072FF" />
+        <stop offset="100%" stopColor="#1E40AF" />
       </linearGradient>
-      <linearGradient id="logoGrad2" x1="0" y1="0" x2="38" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#2E7DD1" />
-        <stop offset="100%" stopColor="#6B3AC9" />
+      {/* Right purple-magenta stroke */}
+      <linearGradient id="logoRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stopColor="#818CF8" />
+        <stop offset="50%" stopColor="#9333EA" />
+        <stop offset="100%" stopColor="#C026D3" />
       </linearGradient>
     </defs>
-    {/* Outer triangle */}
-    <polygon points="19,1 37,34 1,34" fill="url(#logoGrad)" />
-    {/* Inner darker triangle for depth */}
-    <polygon points="19,9 30,30 8,30" fill="url(#logoGrad2)" opacity="0.5"/>
-    {/* Center vertical stripe */}
-    <rect x="17.5" y="9" width="3" height="21" fill="white" opacity="0.5" rx="1"/>
-    {/* Horizontal crossbar of the A */}
-    <rect x="11" y="23" width="16" height="2.5" fill="white" opacity="0.4" rx="1"/>
+    {/* Left Leg */}
+    <path
+      d="M14.5 4.5 C15.5 2.5 17.5 2.5 18.5 4.5 L29 27 C29.8 28.6 28.6 30.5 26.8 30.5 L22.5 30.5 C21.2 30.5 20.1 29.8 19.5 28.6 L17 23.5 L9.5 23.5 L7.5 28.5 C7 29.8 5.8 30.5 4.5 30.5 L2.5 30.5 C0.8 30.5 -0.4 28.6 0.4 27 L14.5 4.5 Z"
+      fill="url(#logoLeftGrad)"
+    />
+    {/* Right Facet Overlay */}
+    <path
+      d="M17 3.5 L28 27 C28.5 28.2 27.8 29.5 26.5 29.5 L22.5 29.5 C21.5 29.5 20.6 28.9 20.1 28 L17 21 L22 21 L17 3.5 Z"
+      fill="url(#logoRightGrad)"
+      opacity="0.95"
+    />
   </svg>
 );
 
@@ -44,93 +50,97 @@ export const Navbar: React.FC = () => {
   const languages = ['English', 'اردو', 'پښتو'];
 
   return (
-    <header className="nb-header">
-      <div className="nb-container">
+    <header className="navbar-container">
+      <div className="navbar-content">
         {/* Brand */}
-        <Link to="/" className="nb-brand">
+        <Link to="/" className="navbar-brand">
           <AccessAILogo />
-          <div className="nb-brand-text">
-            <span className="nb-brand-name">AccessAI</span>
-            <span className="nb-brand-tagline">Every Opportunity, Within Everyone's Reach</span>
+          <div className="brand-text">
+            <span className="brand-title">AccessAI</span>
+            <span className="brand-tagline">Every Opportunity, Within Everyone's Reach</span>
           </div>
         </Link>
 
-        {/* Primary Navigation */}
-        <nav className="nb-nav">
-          <Link to="/" className="nb-link nb-link-home">
-            <Home size={14} strokeWidth={2.5} />
+        {/* Center Navigation Links */}
+        <nav className="navbar-nav">
+          <Link to="/" className="nav-item-active">
+            <Home size={14} className="nav-home-icon" />
             <span>Home</span>
           </Link>
 
+          {/* Opportunities Dropdown */}
           <div
-            className="nb-dd-wrap"
+            className="nav-dropdown-wrapper"
             onMouseEnter={() => setOpportunitiesOpen(true)}
             onMouseLeave={() => setOpportunitiesOpen(false)}
           >
-            <button className="nb-link nb-link-plain">
+            <button type="button" className="nav-item">
               <span>Opportunities</span>
-              <ChevronDown size={13} />
+              <ChevronDown size={13} className="chevron-icon" />
             </button>
             {opportunitiesOpen && (
-              <div className="nb-dd-menu">
-                <Link to="/" className="nb-dd-item">🎓 Scholarships</Link>
-                <Link to="/" className="nb-dd-item">💼 Internships</Link>
-                <Link to="/" className="nb-dd-item">🏢 Jobs</Link>
-                <Link to="/" className="nb-dd-item">📚 Training Programs</Link>
-                <Link to="/" className="nb-dd-item">🌍 Study Abroad</Link>
+              <div className="nav-dropdown-menu">
+                <Link to="/" className="nav-dropdown-item">🎓 Scholarships</Link>
+                <Link to="/" className="nav-dropdown-item">💼 Internships</Link>
+                <Link to="/" className="nav-dropdown-item">🏢 Jobs</Link>
+                <Link to="/" className="nav-dropdown-item">📚 Training Programs</Link>
+                <Link to="/" className="nav-dropdown-item">🌍 Study Abroad</Link>
               </div>
             )}
           </div>
 
-          <Link to="/" className="nb-link nb-link-plain">
-            <Bot size={14} />
+          <Link to="/" className="nav-item">
             <span>AI Assistant</span>
           </Link>
 
+          {/* Resources Dropdown */}
           <div
-            className="nb-dd-wrap"
+            className="nav-dropdown-wrapper"
             onMouseEnter={() => setResourcesOpen(true)}
             onMouseLeave={() => setResourcesOpen(false)}
           >
-            <button className="nb-link nb-link-plain">
+            <button type="button" className="nav-item">
               <span>Resources</span>
-              <ChevronDown size={13} />
+              <ChevronDown size={13} className="chevron-icon" />
             </button>
             {resourcesOpen && (
-              <div className="nb-dd-menu">
-                <Link to="/" className="nb-dd-item">📖 Application Guide</Link>
-                <Link to="/" className="nb-dd-item">📝 Document Checklist</Link>
-                <Link to="/" className="nb-dd-item">❓ FAQ</Link>
+              <div className="nav-dropdown-menu">
+                <Link to="/" className="nav-dropdown-item">📖 Application Guide</Link>
+                <Link to="/" className="nav-dropdown-item">📝 Document Checklist</Link>
+                <Link to="/" className="nav-dropdown-item">❓ FAQ</Link>
               </div>
             )}
           </div>
 
-          <Link to="/" className="nb-link nb-link-plain">
-            <Info size={14} />
+          <Link to="/" className="nav-item">
             <span>About</span>
           </Link>
         </nav>
 
-        {/* Right section */}
-        <div className="nb-actions">
-          {/* Language selector */}
+        {/* Right Action Items */}
+        <div className="navbar-actions">
+          {/* Language Selector */}
           <div
-            className="nb-dd-wrap"
+            className="nav-dropdown-wrapper"
             onMouseEnter={() => setLangOpen(true)}
             onMouseLeave={() => setLangOpen(false)}
           >
-            <button className="nb-lang-btn">
-              <Globe size={14} />
+            <button type="button" className="lang-selector-btn" aria-label="Select Language">
+              <Globe size={14} className="globe-icon" />
               <span>{currentLang}</span>
-              <ChevronDown size={12} />
+              <ChevronDown size={12} className="chevron-icon" />
             </button>
             {langOpen && (
-              <div className="nb-dd-menu nb-dd-right">
-                {languages.map(lang => (
+              <div className="nav-dropdown-menu nav-dropdown-right">
+                {languages.map((lang) => (
                   <button
                     key={lang}
-                    className="nb-dd-item"
-                    onClick={() => { setCurrentLang(lang); setLangOpen(false); }}
+                    type="button"
+                    className="nav-dropdown-item"
+                    onClick={() => {
+                      setCurrentLang(lang);
+                      setLangOpen(false);
+                    }}
                   >
                     {lang}
                   </button>
@@ -139,22 +149,27 @@ export const Navbar: React.FC = () => {
             )}
           </div>
 
+          {/* Auth Buttons */}
           {user ? (
-            <>
-              <Link to="/profile" className="nb-btn-login">
+            <div className="auth-buttons-group">
+              <Link to="/profile" className="btn-login">
                 <UserIcon size={14} />
                 <span>Profile</span>
               </Link>
-              <button onClick={handleLogout} className="nb-btn-login">
+              <button onClick={handleLogout} className="btn-login" aria-label="Sign out">
                 <LogOut size={14} />
                 <span>Sign Out</span>
               </button>
-            </>
+            </div>
           ) : (
-            <>
-              <Link to="/login" className="nb-btn-login">Login</Link>
-              <Link to="/register" className="nb-btn-signup">Sign Up</Link>
-            </>
+            <div className="auth-buttons-group">
+              <Link to="/login" className="btn-login">
+                Login
+              </Link>
+              <Link to="/register" className="btn-signup">
+                Sign Up
+              </Link>
+            </div>
           )}
         </div>
       </div>
