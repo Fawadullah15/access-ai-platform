@@ -2543,3 +2543,243 @@ footer > small {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 .animate-spin { animation: spin 1s linear infinite; }
+
+/* ════════════════════════════════════════════════════════════════════
+   PHASE 2 ENGINE & COMPONENT EXTENSIONS
+   ════════════════════════════════════════════════════════════════════ */
+
+.eligibility-card {
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  background: white;
+}
+
+.eligibility-card.status-eligible {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.eligibility-card.status-potentially_eligible {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.eligibility-card.status-ineligible {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.eligibility-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.eligibility-badge.eligible {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.eligibility-badge.potentially_eligible {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.eligibility-badge.ineligible {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.rule-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rule-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.rule-item-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: bold;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.rule-item-icon.pass {
+  background: #22c55e;
+  color: white;
+}
+
+.rule-item-icon.missing {
+  background: #f59e0b;
+  color: white;
+}
+
+.rule-item-icon.fail {
+  background: #ef4444;
+  color: white;
+}
+
+.rule-quote {
+  display: block;
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+  margin-top: 2px;
+  border-left: 2px solid #cbd5e1;
+  padding-left: 6px;
+}
+
+.quote-citation {
+  display: inline-block;
+  background: rgba(13, 139, 104, 0.08);
+  border: 1px solid rgba(13, 139, 104, 0.2);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+  color: #0d8b68;
+  margin-top: 2px;
+}
+
+/* RTL Support */
+.rtl-mode {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-urdu), var(--font-pashto), var(--font-sans);
+}
+
+.rtl-mode .ai-message {
+  flex-direction: row-reverse;
+}
+
+.rtl-mode .user-message {
+  align-self: flex-start;
+}
+
+.rtl-mode .message-composer input {
+  padding-right: 18px;
+  padding-left: 50px;
+}
+
+.rtl-mode .message-composer button {
+  right: auto;
+  left: 26px;
+}
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.pagination-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.pagination-btn.active {
+  background: var(--forest);
+  color: white;
+  border-color: var(--forest);
+}
+
+.pagination-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Admin Dashboard Table */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.admin-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.admin-status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.admin-status-badge.verified {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.admin-status-badge.pending_review {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.admin-status-badge.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.admin-status-badge.draft {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.admin-status-badge.expired {
+  background: #f1f5f9;
+  color: #64748b;
+}

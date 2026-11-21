@@ -56,6 +56,16 @@ export const Header: React.FC<HeaderProps> = ({ overlay = false }) => {
         >
           AI Assistant
         </Link>
+        {user?.role === 'admin' && (
+          <Link
+            to="/admin"
+            className={isActive('/admin') ? 'active' : ''}
+            onClick={() => setOpen(false)}
+            style={{ color: '#0d8b68', fontWeight: 700 }}
+          >
+            Admin
+          </Link>
+        )}
         <button
           type="button"
           className="desktop-only"

@@ -1,5 +1,5 @@
 import uuid
-from typing import Annotated
+from typing import Annotated, Optional
 from fastapi import Depends, status, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import jwt
@@ -57,3 +57,26 @@ async def get_current_admin(
             detail="Administrative privileges required."
         )
     return current_user
+
+
+optional_security_scheme = HTTPBearer(auto_error=False)
+
+
+async def get_optional_current_user(
+    credentials: Annotated[Optional[HTTPAuthorizationCredentials], Depends(optional_security_scheme)],
+    session: Annotated[AsyncSession, Depends(get_db)]
+) -> Optional[User]:
+    if not credentials:
+        return None
+    try:
+        payload = decode_access_token(credentials.credentials)
+        user_id_str: str = payload.get("sub")
+        if not user_id_str:
+            return None
+        user_id = uuid.UUID(user_id_str)
+        user = await AuthService.get_user_by_id(session, user_id)
+        if user and user.is_active:
+            return user
+    except Exception:
+        return None
+    return None

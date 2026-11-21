@@ -10,6 +10,7 @@ import { SearchPage } from './pages/SearchPage';
 import { OpportunityDetailsPage } from './pages/OpportunityDetailsPage';
 import { AssistantPage } from './pages/AssistantPage';
 import { SavedPage } from './pages/SavedPage';
+import { AdminPage } from './pages/AdminPage';
 
 function App() {
   return (
@@ -60,6 +61,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <SavedPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute>
+                <AdminPage />
               </ProtectedRoute>
             }
           />

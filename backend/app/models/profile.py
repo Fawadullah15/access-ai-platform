@@ -45,6 +45,14 @@ class Profile(Base):
         String(100),
         nullable=True
     )
+    district: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True
+    )
+    domicile: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True
+    )
     institution: Mapped[Optional[str]] = mapped_column(
         String(255),
         nullable=True
@@ -83,6 +91,10 @@ class Profile(Base):
     )
     monthly_household_income: Mapped[Optional[int]] = mapped_column(
         Integer,
+        nullable=True
+    )
+    income_bracket: Mapped[Optional[str]] = mapped_column(
+        String(50),
         nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(

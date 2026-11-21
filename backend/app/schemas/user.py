@@ -21,6 +21,8 @@ class ProfileBase(BaseModel):
     country: Optional[str] = "Pakistan"
     province: Optional[str] = None
     city: Optional[str] = None
+    district: Optional[str] = None
+    domicile: Optional[str] = None
     institution: Optional[str] = None
     education_level: Optional[str] = None
     field_of_study: Optional[str] = None
@@ -30,6 +32,7 @@ class ProfileBase(BaseModel):
     interests: Optional[List[str]] = Field(default_factory=list)
     preferred_language: Literal["en", "ur", "ps"] = "en"
     monthly_household_income: Optional[int] = Field(None, ge=0)
+    income_bracket: Optional[str] = None
 
 
 class ProfileCreate(ProfileBase):
@@ -42,6 +45,8 @@ class ProfileUpdate(BaseModel):
     country: Optional[str] = None
     province: Optional[str] = None
     city: Optional[str] = None
+    district: Optional[str] = None
+    domicile: Optional[str] = None
     institution: Optional[str] = None
     education_level: Optional[str] = None
     field_of_study: Optional[str] = None
@@ -51,6 +56,7 @@ class ProfileUpdate(BaseModel):
     interests: Optional[List[str]] = None
     preferred_language: Optional[Literal["en", "ur", "ps"]] = None
     monthly_household_income: Optional[int] = Field(None, ge=0)
+    income_bracket: Optional[str] = None
 
 
 class ProfileResponse(ProfileBase):
