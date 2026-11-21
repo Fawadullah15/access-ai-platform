@@ -2,14 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import type { Profile } from '../api/client';
 import { profileApi, ApiError } from '../api/client';
+import { AppShell } from '../components/layout/AppShell';
 import { Alert } from '../components/Alert';
 import { LoadingSpinner } from '../components/LoadingSpinner';
-import { User, School, Check, Save } from 'lucide-react';
+import { Icon } from '../components/common/Icon';
 
 const PROVINCES = [
-  'Khyber Pakhtunkhwa',
   'Punjab',
   'Sindh',
+  'Khyber Pakhtunkhwa',
   'Balochistan',
   'Islamabad Capital Territory',
   'Gilgit-Baltistan',
@@ -18,9 +19,9 @@ const PROVINCES = [
 ];
 
 const EDUCATION_LEVELS = [
-  'Matric',
-  'Intermediate',
   'Undergraduate',
+  'Intermediate',
+  'Matric',
   'Graduate',
   'Postgraduate',
   'Vocational',
@@ -38,10 +39,10 @@ export const ProfilePage: React.FC = () => {
   // Form fields
   const [fullName, setFullName] = useState('');
   const [age, setAge] = useState<string>('');
-  const [province, setProvince] = useState('');
+  const [province, setProvince] = useState('Punjab');
   const [city, setCity] = useState('');
   const [institution, setInstitution] = useState('');
-  const [educationLevel, setEducationLevel] = useState('');
+  const [educationLevel, setEducationLevel] = useState('Undergraduate');
   const [fieldOfStudy, setFieldOfStudy] = useState('');
   const [graduationYear, setGraduationYear] = useState<string>('');
   const [cgpa, setCgpa] = useState<string>('');
@@ -58,10 +59,10 @@ export const ProfilePage: React.FC = () => {
         setProfile(p);
         setFullName(p.full_name || '');
         setAge(p.age ? String(p.age) : '');
-        setProvince(p.province || '');
+        setProvince(p.province || 'Punjab');
         setCity(p.city || '');
         setInstitution(p.institution || '');
-        setEducationLevel(p.education_level || '');
+        setEducationLevel(p.education_level || 'Undergraduate');
         setFieldOfStudy(p.field_of_study || '');
         setGraduationYear(p.graduation_year ? String(p.graduation_year) : '');
         setCgpa(p.cgpa ? String(p.cgpa) : '');
@@ -89,15 +90,6 @@ export const ProfilePage: React.FC = () => {
     setSuccessMessage(null);
     setErrorMessage(null);
 
-    // Validate CGPA if provided
-    if (cgpa) {
-      const numCgpa = parseFloat(cgpa);
-      if (isNaN(numCgpa) || numCgpa < 0.0 || numCgpa > 4.0) {
-        setErrorMessage('CGPA must be a valid number between 0.00 and 4.00.');
-        return;
-      }
-    }
-
     // Validate Age if provided
     if (age) {
       const numAge = parseInt(age, 10);
@@ -107,34 +99,51 @@ export const ProfilePage: React.FC = () => {
       }
     }
 
-    const payload: Partial<Profile> = {
-      full_name: fullName.trim(),
-      age: age ? parseInt(age, 10) : null,
-      country: 'Pakistan',
-      province: province || null,
-      city: city.trim() || null,
-      institution: institution.trim() || null,
-      education_level: educationLevel || null,
-      field_of_study: fieldOfStudy.trim() || null,
-      graduation_year: graduationYear ? parseInt(graduationYear, 10) : null,
-      cgpa: cgpa ? parseFloat(cgpa) : null,
-      skills: skills ? skills.split(',').map((s) => s.trim()).filter(Boolean) : [],
-      preferred_language: language,
-      monthly_household_income: income ? parseInt(income, 10) : null,
-    };
+    // Validate CGPA if provided
+    if (cgpa) {
+      const numCgpa = parseFloat(cgpa);
+      if (isNaN(numCgpa) || numCgpa < 0.0 || numCgpa > 4.0) {
+        setErrorMessage('CGPA must be a valid number between 0.00 and 4.00.');
+        return;
+      }
+    }
 
     setIsSaving(true);
     try {
+      const skillsArray = skills
+        ? skills
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [];
+
+      const payload: Partial<Profile> = {
+        full_name: fullName.trim() || 'AccessAI User',
+        age: age ? parseInt(age, 10) : null,
+        country: 'Pakistan',
+        province: province || null,
+        city: city.trim() || null,
+        institution: institution.trim() || null,
+        education_level: educationLevel || null,
+        field_of_study: fieldOfStudy.trim() || null,
+        graduation_year: graduationYear ? parseInt(graduationYear, 10) : null,
+        cgpa: cgpa ? parseFloat(cgpa) : null,
+        skills: skillsArray,
+        preferred_language: language,
+        monthly_household_income: income ? parseFloat(income) : null,
+      };
+
       let updated: Profile;
-      if (profile) {
+      if (profile && profile.id) {
         updated = await profileApi.updateMyProfile(payload);
       } else {
         updated = await profileApi.createMyProfile(payload);
       }
+
       setProfile(updated);
       setSuccessMessage('Profile saved successfully.');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Failed to save profile.';
+      const msg = err instanceof Error ? err.message : 'Failed to save profile. Please try again.';
       setErrorMessage(msg);
     } finally {
       setIsSaving(false);
@@ -142,265 +151,237 @@ export const ProfilePage: React.FC = () => {
   };
 
   if (isLoading) {
-    return <LoadingSpinner message="Loading user profile..." />;
+    return (
+      <AppShell>
+        <LoadingSpinner message="Loading your profile..." />
+      </AppShell>
+    );
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Profile Header */}
-      <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center space-x-4">
-          <div className="w-12 h-12 bg-emerald-900 text-white rounded-full flex items-center justify-center font-bold text-lg">
-            {fullName ? fullName.charAt(0).toUpperCase() : user?.email.charAt(0).toUpperCase()}
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-950">
-              {fullName || 'Student Profile'}
-            </h1>
-            <p className="text-sm text-gray-500">{user?.email}</p>
-          </div>
-        </div>
-        <div className="text-xs text-gray-500 bg-stone-100 px-3 py-1.5 rounded-md border border-gray-200 self-start sm:self-auto">
-          Account Role: <span className="font-semibold text-gray-800 capitalize">{user?.role}</span>
+    <AppShell>
+      <div className="page-head">
+        <div>
+          <span>PROFILE SETUP · STEP 2 OF 3</span>
+          <h1>Tell us where you are today.</h1>
+          <p>This helps us surface opportunities you may actually qualify for.</p>
         </div>
       </div>
 
-      {successMessage && <Alert type="success" message={successMessage} onClose={() => setSuccessMessage(null)} />}
-      {errorMessage && <Alert type="error" message={errorMessage} onClose={() => setErrorMessage(null)} />}
+      <div className="steps">
+        <i className="done" />
+        <i className="active" />
+        <i />
+      </div>
 
-      {/* Profile Edit Form */}
-      <form onSubmit={handleSave} className="space-y-6">
-        {/* Personal Details Section */}
-        <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-          <div className="flex items-center space-x-2 border-b border-gray-200 pb-3 mb-5">
-            <User className="w-5 h-5 text-emerald-800" />
-            <h2 className="text-base font-bold text-gray-900">Demographic & Personal Details</h2>
-          </div>
+      {successMessage && (
+        <Alert
+          type="success"
+          message={successMessage}
+          onClose={() => setSuccessMessage(null)}
+        />
+      )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="fullName" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Full Legal Name *
-              </label>
-              <input
-                id="fullName"
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Ahmad Khan"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              />
-            </div>
+      {errorMessage && (
+        <Alert
+          type="error"
+          message={errorMessage}
+          onClose={() => setErrorMessage(null)}
+        />
+      )}
 
-            <div>
-              <label htmlFor="age" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Age
-              </label>
-              <input
-                id="age"
-                type="number"
-                min="10"
-                max="100"
-                value={age}
-                onChange={(e) => setAge(e.target.value)}
-                placeholder="e.g. 21"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="province" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Province / Region
-              </label>
-              <select
-                id="province"
-                value={province}
-                onChange={(e) => setProvince(e.target.value)}
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              >
-                <option value="">Select Province</option>
-                {PROVINCES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="city" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                City / District
-              </label>
-              <input
-                id="city"
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="e.g. Peshawar, Lahore, Quetta"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              />
-            </div>
+      <form className="profile-form card" onSubmit={handleSave}>
+        <div className="section-title">
+          <div>
+            <h2>Personal & Education</h2>
+            <p>You can update these details at any time.</p>
           </div>
         </div>
 
-        {/* Academic Details Section */}
-        <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-          <div className="flex items-center space-x-2 border-b border-gray-200 pb-3 mb-5">
-            <School className="w-5 h-5 text-emerald-800" />
-            <h2 className="text-base font-bold text-gray-900">Education & Academic Record</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="educationLevel" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Current Education Level
-              </label>
-              <select
-                id="educationLevel"
-                value={educationLevel}
-                onChange={(e) => setEducationLevel(e.target.value)}
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              >
-                <option value="">Select Education Level</option>
-                {EDUCATION_LEVELS.map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {lvl}
-                  </option>
-                ))}
-              </select>
+        <div className="form-grid">
+          <label className="field" htmlFor="full-name">
+            <span>Full Name</span>
+            <div className="input-wrap">
+              <input
+                id="full-name"
+                type="text"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="e.g. Tariq Aziz"
+              />
             </div>
+          </label>
 
-            <div>
-              <label htmlFor="institution" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Institution / University
-              </label>
+          <label className="field" htmlFor="age">
+            <span>Age</span>
+            <div className="input-wrap">
+              <input
+                id="age"
+                type="number"
+                value={age}
+                onChange={(e) => setAge(e.target.value)}
+                placeholder="e.g. 21"
+                min="10"
+                max="100"
+              />
+            </div>
+          </label>
+
+          <label className="field" htmlFor="education-level">
+            <span>Education Level</span>
+            <select
+              id="education-level"
+              value={educationLevel}
+              onChange={(e) => setEducationLevel(e.target.value)}
+            >
+              {EDUCATION_LEVELS.map((lvl) => (
+                <option key={lvl} value={lvl}>
+                  {lvl}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field" htmlFor="institution">
+            <span>Institution</span>
+            <div className="input-wrap">
               <input
                 id="institution"
                 type="text"
                 value={institution}
                 onChange={(e) => setInstitution(e.target.value)}
-                placeholder="e.g. FAST NUCES, UET Peshawar, NUST"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                placeholder="e.g. University of the Punjab"
               />
             </div>
+          </label>
 
-            <div>
-              <label htmlFor="fieldOfStudy" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Field of Study
-              </label>
+          <label className="field" htmlFor="field-of-study">
+            <span>Field of Study</span>
+            <div className="input-wrap">
               <input
-                id="fieldOfStudy"
+                id="field-of-study"
                 type="text"
                 value={fieldOfStudy}
                 onChange={(e) => setFieldOfStudy(e.target.value)}
-                placeholder="e.g. Computer Science, Electrical Engineering"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                placeholder="e.g. Computer Science"
               />
             </div>
+          </label>
 
-            <div>
-              <label htmlFor="cgpa" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                CGPA <span className="text-gray-400 font-normal lowercase">(0.00 – 4.00)</span>
-              </label>
+          <label className="field" htmlFor="graduation-year">
+            <span>Graduation Year</span>
+            <div className="input-wrap">
               <input
-                id="cgpa"
+                id="graduation-year"
                 type="number"
-                step="0.01"
-                min="0.00"
-                max="4.00"
-                value={cgpa}
-                onChange={(e) => setCgpa(e.target.value)}
-                placeholder="e.g. 3.45"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="graduationYear" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Expected Graduation Year
-              </label>
-              <input
-                id="graduationYear"
-                type="number"
-                min="1970"
-                max="2040"
                 value={graduationYear}
                 onChange={(e) => setGraduationYear(e.target.value)}
-                placeholder="e.g. 2026"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                placeholder="2026"
               />
             </div>
+          </label>
 
-            <div>
-              <label htmlFor="skills" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Skills <span className="text-gray-400 font-normal lowercase">(comma separated)</span>
-              </label>
+          <label className="field" htmlFor="cgpa">
+            <span>CGPA (0.00 – 4.00)</span>
+            <div className="input-wrap">
+              <input
+                id="cgpa"
+                type="text"
+                value={cgpa}
+                onChange={(e) => setCgpa(e.target.value)}
+                placeholder="3.42 / 4.00"
+              />
+            </div>
+          </label>
+
+          <label className="field" htmlFor="preferred-language">
+            <span>Preferred Language</span>
+            <select
+              id="preferred-language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as 'en' | 'ur' | 'ps')}
+            >
+              <option value="en">English</option>
+              <option value="ur">اردو — Urdu</option>
+              <option value="ps">پښتو — Pashto</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="section-title" style={{ marginTop: '30px' }}>
+          <div>
+            <h2>Location & Interests</h2>
+            <p>Matching opportunities closest to your goals.</p>
+          </div>
+        </div>
+
+        <div className="form-grid">
+          <label className="field" htmlFor="province">
+            <span>Province</span>
+            <select
+              id="province"
+              value={province}
+              onChange={(e) => setProvince(e.target.value)}
+            >
+              {PROVINCES.map((prov) => (
+                <option key={prov} value={prov}>
+                  {prov}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="field" htmlFor="city">
+            <span>City</span>
+            <div className="input-wrap">
+              <input
+                id="city"
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Lahore"
+              />
+            </div>
+          </label>
+
+          <label className="field full" htmlFor="skills">
+            <span>Skills and Interests (comma-separated)</span>
+            <div className="input-wrap">
               <input
                 id="skills"
                 type="text"
                 value={skills}
                 onChange={(e) => setSkills(e.target.value)}
-                placeholder="e.g. Python, SQL, Project Management"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                placeholder="e.g. Python, SQL, Web development, Data analysis"
               />
             </div>
-          </div>
-        </div>
+          </label>
 
-        {/* Preferences & Eligibility Section */}
-        <div className="bg-white p-6 rounded-lg border border-gray-200 shadow-xs">
-          <div className="flex items-center space-x-2 border-b border-gray-200 pb-3 mb-5">
-            <Check className="w-5 h-5 text-emerald-800" />
-            <h2 className="text-base font-bold text-gray-900">Preferences & Financial Aid Data</h2>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="language" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Interface & Assistant Language
-              </label>
-              <select
-                id="language"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as 'en' | 'ur' | 'ps')}
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-800"
-              >
-                <option value="en">English</option>
-                <option value="ur">اردو - Urdu</option>
-                <option value="ps">پښتو - Pashto</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="income" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-                Monthly Household Income (PKR) <span className="text-gray-400 font-normal lowercase">(need-based aid only)</span>
-              </label>
+          <label className="field" htmlFor="income">
+            <span>Monthly Household Income (PKR)</span>
+            <div className="input-wrap">
               <input
                 id="income"
                 type="number"
-                min="0"
                 value={income}
                 onChange={(e) => setIncome(e.target.value)}
                 placeholder="e.g. 50000"
-                className="w-full px-3.5 py-2 border border-gray-300 rounded-md text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-emerald-800"
               />
             </div>
-          </div>
+          </label>
         </div>
 
-        {/* Submit Button */}
-        <div className="flex justify-end">
+        <div className="form-actions">
           <button
             type="submit"
             disabled={isSaving}
-            className="flex items-center space-x-2 py-2.5 px-6 bg-emerald-900 hover:bg-emerald-950 text-white font-medium rounded-md shadow-sm transition-colors text-sm disabled:opacity-50"
+            className="primary"
+            aria-label="Save profile and continue"
           >
-            <Save className="w-4 h-4" />
-            <span>{isSaving ? 'Saving Profile Changes...' : 'Save Profile'}</span>
+            {isSaving ? 'Saving...' : 'Save Profile & Continue'} <Icon name="arrow" />
           </button>
         </div>
       </form>
-    </div>
+    </AppShell>
   );
 };

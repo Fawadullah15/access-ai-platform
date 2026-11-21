@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { Logo } from '../components/common/Logo';
+import { Icon } from '../components/common/Icon';
 import { Alert } from '../components/Alert';
-import { LogIn } from 'lucide-react';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -11,6 +12,7 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -38,73 +40,101 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center bg-stone-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg border border-gray-200 shadow-sm">
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-900 tracking-tight">Sign In to AccessAI</h2>
-          <p className="mt-1.5 text-sm text-gray-500">
-            Access your verified opportunities and saved profile
+    <div className="auth-page">
+      {/* Visual Brand Column */}
+      <div className="auth-visual">
+        <Logo light />
+        <div>
+          <span className="section-kicker light">A future within reach</span>
+          <h1>Welcome back to your next opportunity.</h1>
+          <p>
+            Personalized guidance, trusted listings and practical support — all
+            in one place.
           </p>
         </div>
+        <small>Islamabad · Pakistan</small>
+      </div>
 
-        {errorMessage && (
-          <Alert
-            type="error"
-            message={errorMessage}
-            onClose={() => setErrorMessage(null)}
-          />
-        )}
+      {/* Form Panel */}
+      <main className="auth-panel">
+        <Link to="/" className="back-link">
+          ← Back to home
+        </Link>
 
-        <form className="space-y-4" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit}>
           <div>
-            <label htmlFor="email" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-              Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. ahmad.khan@example.pk"
-              className="w-full px-3.5 py-2.5 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-800 focus:border-transparent transition-all"
-            />
+            <span className="form-kicker">Sign in</span>
+            <h2>Sign In to AccessAI</h2>
+            <p>Enter your details to continue.</p>
           </div>
 
-          <div>
-            <label htmlFor="password" className="block text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 border border-gray-300 rounded-md text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-800 focus:border-transparent transition-all"
+          {errorMessage && (
+            <Alert
+              type="error"
+              message={errorMessage}
+              onClose={() => setErrorMessage(null)}
             />
+          )}
+
+          <label className="field" htmlFor="email">
+            <span>Email address</span>
+            <div className="input-wrap">
+              <input
+                id="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </div>
+          </label>
+
+          <label className="field" htmlFor="password">
+            <span>Password</span>
+            <div className="input-wrap">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                title={showPassword ? 'Hide' : 'Show'}
+              >
+                <Icon name="eye" size={17} /> {showPassword ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </label>
+
+          <div className="form-row">
+            <label className="check-label">
+              <input type="checkbox" defaultChecked /> Remember me
+            </label>
+            <button type="button" className="link">
+              Forgot password?
+            </button>
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 flex items-center justify-center space-x-2 py-2.5 px-4 bg-emerald-900 hover:bg-emerald-950 text-white font-medium rounded-md shadow-sm transition-colors text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="primary form-submit"
           >
-            <LogIn className="w-4 h-4" />
-            <span>{isSubmitting ? 'Verifying Credentials...' : 'Sign In'}</span>
+            {isSubmitting ? 'Verifying...' : 'Sign in'} <Icon name="arrow" />
           </button>
-        </form>
 
-        <div className="mt-6 text-center text-xs text-gray-500">
-          Don't have an account yet?{' '}
-          <Link to="/register" className="font-semibold text-emerald-900 hover:underline">
-            Register here
-          </Link>
-        </div>
-      </div>
+          <p className="switch-auth">
+            New to AccessAI? <Link to="/register">Create an account</Link>
+          </p>
+        </form>
+      </main>
     </div>
   );
 };

@@ -55,3 +55,7 @@ dist-ssr/
 *.swo
 .DS_Store
 Thumbs.db
+
+# Figma reference download & verification captures
+Design AccessAI Opportunity Platform/
+screenshots/
