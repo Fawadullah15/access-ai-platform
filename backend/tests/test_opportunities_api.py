@@ -97,7 +97,7 @@ async def test_deterministic_eligibility_evaluation_endpoint(client: AsyncClient
         json={
             "education_level": "Graduate",
             "province": "Punjab",
-            "monthly_household_income": 35000
+            "income_bracket": "below_40k"
         }
     )
     assert eval_resp.status_code == 200
@@ -111,7 +111,7 @@ async def test_deterministic_eligibility_evaluation_endpoint(client: AsyncClient
         json={
             "education_level": "Graduate",
             "province": "Sindh",
-            "monthly_household_income": 35000
+            "income_bracket": "below_40k"
         }
     )
     assert eval_resp_fail.status_code == 200
@@ -180,7 +180,7 @@ async def test_application_tracking(client: AsyncClient):
     assert app_data["status"] == "planning_to_apply"
     app_id = app_data["id"]
 
-    # Update status to submitted
+    # Update status to submitted (valid: planning_to_apply -> submitted)
     upd_resp = await client.put(
         f"/api/v1/users/me/applications/{app_id}",
         headers=headers,
@@ -189,16 +189,63 @@ async def test_application_tracking(client: AsyncClient):
     assert upd_resp.status_code == 200
     assert upd_resp.json()["status"] == "submitted"
 
+    # Valid transition: submitted -> under_review
+    upd_review = await client.put(
+        f"/api/v1/users/me/applications/{app_id}",
+        headers=headers,
+        json={"status": "under_review"}
+    )
+    assert upd_review.status_code == 200
+    assert upd_review.json()["status"] == "under_review"
+
+    # Valid transition: under_review -> rejected
+    upd_rejected = await client.put(
+        f"/api/v1/users/me/applications/{app_id}",
+        headers=headers,
+        json={"status": "rejected"}
+    )
+    assert upd_rejected.status_code == 200
+    assert upd_rejected.json()["status"] == "rejected"
+
+    # Invalid transition (DEF-06 FSM check): rejected is terminal -> cannot transition to preparing
+    invalid_resp = await client.put(
+        f"/api/v1/users/me/applications/{app_id}",
+        headers=headers,
+        json={"status": "preparing"}
+    )
+    assert invalid_resp.status_code == 400
+    assert "Invalid application status transition" in invalid_resp.json()["detail"]
+
 
 @pytest.mark.asyncio
 async def test_admin_rbac_protection(client: AsyncClient):
     # Non-admin user attempts admin endpoint -> 403 Forbidden
     email = f"student_{uuid.uuid4().hex[:6]}@accessai.pk"
     password = "StudentPass123!"
-    await client.post("/api/v1/auth/register", json={"email": email, "password": password, "full_name": "Regular Student"})
+    reg_resp = await client.post("/api/v1/auth/register", json={
+        "email": email,
+        "password": password,
+        "full_name": "Regular Student",
+        "role": "admin"  # Attempt privilege escalation during registration
+    })
+    assert reg_resp.status_code == 201
+    assert reg_resp.json()["role"] == "user"  # Must remain normal user!
+
     token = (await client.post("/api/v1/auth/login", json={"email": email, "password": password})).json()["access_token"]
     student_headers = {"Authorization": f"Bearer {token}"}
 
+    # Attempt to change role via profile endpoint
+    prof_resp = await client.put(
+        "/api/v1/users/me/profile",
+        headers=student_headers,
+        json={"full_name": "Attempting Admin", "role": "admin"}
+    )
+    # Profile update schema does not accept role; users table remains untouched
+    assert prof_resp.status_code == 200
+    me_resp = await client.get("/api/v1/auth/me", headers=student_headers)
+    assert me_resp.json()["role"] == "user"
+
+    # Non-admin access to admin opportunities list is strictly forbidden
     admin_resp = await client.get("/api/v1/admin/opportunities", headers=student_headers)
     assert admin_resp.status_code == 403
     assert "Administrative privileges required" in admin_resp.json()["detail"]
@@ -246,6 +293,16 @@ async def test_admin_opportunity_workflow(client: AsyncClient):
     )
     assert verify_resp.status_code == 200
     assert verify_resp.json()["verification_status"] == "verified"
+
+    # DEF-05 Verification: Audit logs must capture structured state diff (from_status -> to_status)
+    logs_resp = await client.get("/api/v1/admin/opportunities/audit-logs/recent", headers=admin_headers)
+    assert logs_resp.status_code == 200
+    recent_logs = logs_resp.json()
+    assert len(recent_logs) >= 1
+    latest_verify_log = next((l for l in recent_logs if l["target_id"] == opp_id and "verified" in l["action"]), None)
+    assert latest_verify_log is not None
+    assert latest_verify_log["details"]["from_status"] == "pending_review"
+    assert latest_verify_log["details"]["to_status"] == "verified"
 
     # Now verified opportunity DOES appear in public search!
     pub_search_after = await client.get(f"/api/v1/opportunities?q=Youth%20Internship%202027")

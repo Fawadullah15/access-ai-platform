@@ -195,6 +195,7 @@ class OpportunityService:
         editor_user_id: Optional[uuid.UUID] = None
     ) -> Opportunity:
         opp = await cls.get_by_id(session, opp_id)
+        previous_status = opp.verification_status
 
         update_dict = req.model_dump(exclude_unset=True, exclude={"rules"})
         for k, v in update_dict.items():
@@ -224,7 +225,11 @@ class OpportunityService:
                 action="update_opportunity",
                 target_type="opportunity",
                 target_id=opp.id,
-                details={"updated_fields": list(update_dict.keys())}
+                details={
+                    "updated_fields": list(update_dict.keys()),
+                    "from_status": previous_status,
+                    "to_status": opp.verification_status
+                }
             )
             session.add(audit)
 
@@ -240,6 +245,7 @@ class OpportunityService:
         admin_user_id: uuid.UUID
     ) -> Opportunity:
         opp = await cls.get_by_id(session, opp_id)
+        previous_status = opp.verification_status
 
         # Enforcement: Cannot verify an opportunity without official source & application URLs
         if action.verification_status == "verified":
@@ -271,6 +277,8 @@ class OpportunityService:
             target_type="opportunity",
             target_id=opp.id,
             details={
+                "from_status": previous_status,
+                "to_status": action.verification_status,
                 "status": action.verification_status,
                 "rejection_reason": action.rejection_reason,
                 "evidence_notes": action.evidence_notes

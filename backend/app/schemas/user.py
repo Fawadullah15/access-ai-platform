@@ -5,6 +5,9 @@ import uuid
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 
 
+IncomeBracket = Literal["below_40k", "40k_to_80k", "above_80k", "prefer_not_to_say"]
+
+
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -31,8 +34,7 @@ class ProfileBase(BaseModel):
     skills: Optional[List[str]] = Field(default_factory=list)
     interests: Optional[List[str]] = Field(default_factory=list)
     preferred_language: Literal["en", "ur", "ps"] = "en"
-    monthly_household_income: Optional[int] = Field(None, ge=0)
-    income_bracket: Optional[str] = None
+    income_bracket: Optional[IncomeBracket] = None
 
 
 class ProfileCreate(ProfileBase):
@@ -55,8 +57,7 @@ class ProfileUpdate(BaseModel):
     skills: Optional[List[str]] = None
     interests: Optional[List[str]] = None
     preferred_language: Optional[Literal["en", "ur", "ps"]] = None
-    monthly_household_income: Optional[int] = Field(None, ge=0)
-    income_bracket: Optional[str] = None
+    income_bracket: Optional[IncomeBracket] = None
 
 
 class ProfileResponse(ProfileBase):

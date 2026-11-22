@@ -26,8 +26,7 @@ export interface Profile {
   skills?: string[];
   interests?: string[];
   preferred_language: 'en' | 'ur' | 'ps';
-  monthly_household_income?: number | null;
-  income_bracket?: string | null;
+  income_bracket?: 'below_40k' | '40k_to_80k' | 'above_80k' | 'prefer_not_to_say' | null;
   email?: string;
   created_at?: string;
   updated_at?: string;

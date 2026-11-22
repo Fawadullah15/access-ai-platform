@@ -97,7 +97,7 @@ export const DashboardPage: React.FC = () => {
   if (profile?.cgpa) strength += 10;
   if (profile?.province) strength += 10;
   if (profile?.district || profile?.domicile) strength += 10;
-  if (profile?.income_bracket || profile?.monthly_household_income) strength += 10;
+  if (profile?.income_bracket) strength += 10;
   if (profile?.skills && profile.skills.length > 0) strength += 15;
   strength = Math.min(100, strength);
 

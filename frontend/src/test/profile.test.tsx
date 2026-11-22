@@ -90,4 +90,43 @@ describe('Profile Page Form & Validation', () => {
       expect(screen.getByText(/age must be between 10 and 100/i)).toBeInTheDocument();
     });
   });
+
+  it('renders income bracket selector with standardized options and saves selection', async () => {
+    vi.spyOn(ClientModule.profileApi, 'getMyProfile').mockResolvedValue({
+      id: 'prof-bracket-1',
+      full_name: 'Sara Khan',
+      preferred_language: 'en',
+      income_bracket: 'below_40k',
+    });
+    const updateSpy = vi.spyOn(ClientModule.profileApi, 'updateMyProfile').mockResolvedValue({
+      id: 'prof-bracket-1',
+      full_name: 'Sara Khan',
+      preferred_language: 'en',
+      income_bracket: '40k_to_80k',
+    });
+
+    render(<ProfilePage />);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Sara Khan')).toBeInTheDocument();
+    });
+
+    const incomeSelect = screen.getByLabelText(/household income range/i);
+    expect(incomeSelect).toBeInTheDocument();
+    expect(incomeSelect).toHaveValue('below_40k');
+
+    fireEvent.change(incomeSelect, { target: { value: '40k_to_80k' } });
+    expect(incomeSelect).toHaveValue('40k_to_80k');
+
+    const saveButton = screen.getByRole('button', { name: /save profile/i });
+    fireEvent.click(saveButton);
+
+    await waitFor(() => {
+      expect(updateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          income_bracket: '40k_to_80k',
+        })
+      );
+    });
+  });
 });

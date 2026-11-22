@@ -112,8 +112,7 @@ async def evaluate_eligibility(
                 "graduation_year": prof.graduation_year,
                 "cgpa": float(prof.cgpa) if prof.cgpa is not None else None,
                 "skills": prof.skills or [],
-                "monthly_household_income": prof.monthly_household_income,
-                "income_bracket": getattr(prof, "income_bracket", None),
+                "income_bracket": prof.income_bracket,
             }
 
     # If caller passed explicit overrides or guest testing payload

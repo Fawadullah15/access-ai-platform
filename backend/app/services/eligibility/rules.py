@@ -193,64 +193,118 @@ def evaluate_age_range(profile: dict, rule_val: dict, quote: Optional[str] = Non
 
 def evaluate_max_income(profile: dict, rule_val: dict, quote: Optional[str] = None) -> RuleEvaluationResult:
     max_monthly_pkr = rule_val.get("max_monthly_pkr")
-    user_income = profile.get("monthly_household_income")
+    allowed_brackets = rule_val.get("allowed_brackets")
+    max_bracket = rule_val.get("max_bracket")
     user_bracket = profile.get("income_bracket")
     
-    # If both exact income and bracket are missing
-    if user_income is None and not user_bracket:
+    # Income bracket is required for need-based schemes
+    if not user_bracket:
         return RuleEvaluationResult(
             rule_type="max_income",
             passed=False,
             is_missing_data=True,
-            missing_field="monthly_household_income",
-            reason="Household income information is missing from your profile.",
+            missing_field="income_bracket",
+            reason="Household income bracket is missing from your profile.",
             verbatim_quote=quote
         )
     
-    # Check exact numeric income if available
-    if user_income is not None:
-        if max_monthly_pkr is not None and user_income <= max_monthly_pkr:
+    if user_bracket == "prefer_not_to_say":
+        return RuleEvaluationResult(
+            rule_type="max_income",
+            passed=False,
+            is_missing_data=True,
+            missing_field="income_bracket",
+            reason="Income disclosure is required for need-based qualification (marked 'prefer not to say').",
+            verbatim_quote=quote
+        )
+
+    # If explicit allowed_brackets list is specified
+    if allowed_brackets:
+        if user_bracket in allowed_brackets:
             return RuleEvaluationResult(
                 rule_type="max_income",
                 passed=True,
-                reason=f"Reported income of PKR {user_income:,} is within the ceiling of PKR {max_monthly_pkr:,}.",
-                verbatim_quote=quote
+                reason=f"Household income bracket '{user_bracket}' satisfies the eligibility criteria.",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "allowed_brackets": allowed_brackets}
             )
-        elif max_monthly_pkr is not None:
+        else:
             return RuleEvaluationResult(
                 rule_type="max_income",
                 passed=False,
                 is_missing_data=False,
-                reason=f"Reported income of PKR {user_income:,} exceeds the need-based ceiling of PKR {max_monthly_pkr:,}.",
-                verbatim_quote=quote
+                reason=f"Income bracket '{user_bracket}' is not among allowed brackets ({', '.join(allowed_brackets)}).",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "allowed_brackets": allowed_brackets}
             )
-            
-    # Check broad income bracket
-    if user_bracket:
-        if user_bracket == "below_40k":
+
+    # If max_bracket hierarchy is specified
+    if max_bracket:
+        user_rank = INCOME_BRACKET_HIERARCHY.get(user_bracket, 99)
+        max_rank = INCOME_BRACKET_HIERARCHY.get(max_bracket, 0)
+        if user_rank <= max_rank:
             return RuleEvaluationResult(
                 rule_type="max_income",
                 passed=True,
-                reason="Household income bracket (below PKR 40,000) qualifies for need-based schemes.",
-                verbatim_quote=quote
+                reason=f"Household income bracket '{user_bracket}' satisfies the maximum requirement of '{max_bracket}'.",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "max_bracket": max_bracket}
             )
-        elif user_bracket == "prefer_not_to_say":
-            return RuleEvaluationResult(
-                rule_type="max_income",
-                passed=False,
-                is_missing_data=True,
-                missing_field="monthly_household_income",
-                reason="Income disclosure is required for need-based qualification (marked 'prefer not to say').",
-                verbatim_quote=quote
-            )
-        elif user_bracket == "above_80k" and max_monthly_pkr and max_monthly_pkr <= 80000:
+        else:
             return RuleEvaluationResult(
                 rule_type="max_income",
                 passed=False,
                 is_missing_data=False,
-                reason="Household income bracket (above PKR 80,000) exceeds the maximum need ceiling.",
-                verbatim_quote=quote
+                reason=f"Household income bracket '{user_bracket}' exceeds the maximum allowed bracket '{max_bracket}'.",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "max_bracket": max_bracket}
             )
+
+    # Standard Pakistan need-based monetary ceiling evaluation
+    if user_bracket == "below_40k":
+        return RuleEvaluationResult(
+            rule_type="max_income",
+            passed=True,
+            reason="Household income bracket (below PKR 40,000) qualifies for need-based schemes.",
+            verbatim_quote=quote,
+            evidence={"income_bracket": user_bracket}
+        )
+
+    if user_bracket == "40k_to_80k":
+        if max_monthly_pkr and max_monthly_pkr < 40000:
+            return RuleEvaluationResult(
+                rule_type="max_income",
+                passed=False,
+                is_missing_data=False,
+                reason=f"Household income bracket (PKR 40,000 - 80,000) exceeds the maximum ceiling of PKR {max_monthly_pkr:,}.",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "max_monthly_pkr": max_monthly_pkr}
+            )
+        return RuleEvaluationResult(
+            rule_type="max_income",
+            passed=True,
+            reason="Household income bracket (PKR 40,000 - 80,000) qualifies for need-based schemes.",
+            verbatim_quote=quote,
+            evidence={"income_bracket": user_bracket}
+        )
+
+    if user_bracket == "above_80k":
+        if max_monthly_pkr and max_monthly_pkr <= 80000:
+            return RuleEvaluationResult(
+                rule_type="max_income",
+                passed=False,
+                is_missing_data=False,
+                reason=f"Household income bracket (above PKR 80,000) exceeds the maximum need-based ceiling of PKR {max_monthly_pkr:,}.",
+                verbatim_quote=quote,
+                evidence={"income_bracket": user_bracket, "max_monthly_pkr": max_monthly_pkr}
+            )
+        return RuleEvaluationResult(
+            rule_type="max_income",
+            passed=True,
+            reason="Household income criteria evaluated successfully.",
+            verbatim_quote=quote,
+            evidence={"income_bracket": user_bracket}
+        )
 
     return RuleEvaluationResult(
         rule_type="max_income",

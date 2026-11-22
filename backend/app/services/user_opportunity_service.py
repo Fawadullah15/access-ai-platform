@@ -1,5 +1,5 @@
 import uuid
-from typing import List, Optional
+from typing import List, Optional, Dict, Set
 from datetime import datetime, date, timezone
 from sqlalchemy import select, and_
 from sqlalchemy.orm import selectinload
@@ -9,6 +9,21 @@ from app.models.bookmark import SavedOpportunity
 from app.models.application import ApplicationTracking
 from app.models.opportunity import Opportunity
 from app.core.exceptions import AccessAIException
+
+VALID_APPLICATION_TRANSITIONS: Dict[str, Set[str]] = {
+    "draft": {"preparing", "withdrawn"},
+    "preparing": {"submitted", "draft", "withdrawn"},
+    "submitted": {"under_review", "withdrawn"},
+    "under_review": {"shortlisted", "accepted", "rejected", "withdrawn"},
+    "shortlisted": {"accepted", "rejected", "withdrawn"},
+    "accepted": {"withdrawn"},
+    "rejected": set(),  # Terminal state: rejected applications cannot be resurrected
+    "withdrawn": set(),  # Terminal state: withdrawn applications cannot be reopened
+    # Compatibility with initial Phase 1 statuses:
+    "interested": {"planning_to_apply", "preparing", "draft", "submitted", "withdrawn"},
+    "planning_to_apply": {"preparing", "draft", "submitted", "withdrawn"},
+    "application_started": {"preparing", "submitted", "withdrawn"},
+}
 
 
 class UserOpportunityService:
@@ -135,6 +150,13 @@ class UserOpportunityService:
         existing = (await session.execute(stmt)).scalar_one_or_none()
 
         if existing:
+            if status != existing.status:
+                allowed = VALID_APPLICATION_TRANSITIONS.get(existing.status, set())
+                if status not in allowed:
+                    raise AccessAIException(
+                        status_code=400,
+                        detail=f"Invalid application status transition from '{existing.status}' to '{status}'."
+                    )
             existing.status = status
             if applied_at is not None:
                 existing.applied_at = applied_at
@@ -182,7 +204,13 @@ class UserOpportunityService:
         if not app:
             raise AccessAIException(status_code=404, detail="Application record not found.")
 
-        if status is not None:
+        if status is not None and status != app.status:
+            allowed = VALID_APPLICATION_TRANSITIONS.get(app.status, set())
+            if status not in allowed:
+                raise AccessAIException(
+                    status_code=400,
+                    detail=f"Invalid application status transition from '{app.status}' to '{status}'."
+                )
             app.status = status
         if applied_at is not None:
             app.applied_at = applied_at

@@ -92,6 +92,8 @@ class DeterministicEligibilityEngine:
         passed_count = 0
         failed_count = 0
         missing_count = 0
+        mandatory_failed_count = 0
+        mandatory_missing_count = 0
 
         for r in rules:
             r_type = r.get("rule_type", "")
@@ -108,7 +110,7 @@ class DeterministicEligibilityEngine:
                     passed=False,
                     is_missing_data=True,
                     missing_field=r_type,
-                    reason=f"Criteria '{r_type}' requires manual manual review (unsupported automated rule).",
+                    reason=f"Criteria '{r_type}' requires manual review (unsupported automated rule).",
                     verbatim_quote=r_quote
                 )
             else:
@@ -119,28 +121,37 @@ class DeterministicEligibilityEngine:
 
             if res.passed:
                 passed_count += 1
-                reasons.append(f"[PASS] {res.reason}")
+                prefix = "[PASS]" if is_mandatory else "[OPTIONAL PASS]"
+                reasons.append(f"{prefix} {res.reason}")
             elif res.is_missing_data:
                 missing_count += 1
-                if res.missing_field and res.missing_field not in missing_fields:
-                    missing_fields.append(res.missing_field)
-                reasons.append(f"[MISSING] {res.reason}")
+                if is_mandatory:
+                    mandatory_missing_count += 1
+                    if res.missing_field and res.missing_field not in missing_fields:
+                        missing_fields.append(res.missing_field)
+                    reasons.append(f"[MISSING] {res.reason}")
+                else:
+                    reasons.append(f"[OPTIONAL MISSING] {res.reason}")
             else:
                 failed_count += 1
-                reasons.append(f"[FAIL] {res.reason}")
+                if is_mandatory:
+                    mandatory_failed_count += 1
+                    reasons.append(f"[FAIL] {res.reason}")
+                else:
+                    reasons.append(f"[OPTIONAL FAIL] {res.reason}")
 
-        # Ternary precedence algebra
-        if failed_count > 0:
+        # Ternary precedence algebra (governed strictly by mandatory requirements)
+        if mandatory_failed_count > 0:
             status = EligibilityStatus.INELIGIBLE
             summary = (
-                f"You are currently ineligible because {failed_count} mandatory "
-                f"{'requirement was' if failed_count == 1 else 'requirements were'} not met."
+                f"You are currently ineligible because {mandatory_failed_count} mandatory "
+                f"{'requirement was' if mandatory_failed_count == 1 else 'requirements were'} not met."
             )
-        elif missing_count > 0:
+        elif mandatory_missing_count > 0:
             status = EligibilityStatus.POTENTIALLY_ELIGIBLE
             summary = (
-                f"You satisfy all evaluated academic criteria, but {missing_count} profile "
-                f"{'field is' if missing_count == 1 else 'fields are'} needed to confirm complete qualification."
+                f"You satisfy all evaluated academic criteria, but {mandatory_missing_count} profile "
+                f"{'field is' if mandatory_missing_count == 1 else 'fields are'} needed to confirm complete qualification."
             )
         else:
             status = EligibilityStatus.ELIGIBLE

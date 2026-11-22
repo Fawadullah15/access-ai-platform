@@ -89,10 +89,6 @@ class Profile(Base):
         default="en",
         nullable=False
     )
-    monthly_household_income: Mapped[Optional[int]] = mapped_column(
-        Integer,
-        nullable=True
-    )
     income_bracket: Mapped[Optional[str]] = mapped_column(
         String(50),
         nullable=True

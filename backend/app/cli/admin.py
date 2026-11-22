@@ -1,5 +1,8 @@
 import asyncio
 import sys
+import os
+import secrets
+import getpass
 import argparse
 from sqlalchemy import select
 from app.db.session import AsyncSessionLocal
@@ -59,16 +62,25 @@ def main():
 
     create_parser = subparsers.add_parser("create", help="Create or promote an administrator")
     create_parser.add_argument("--email", required=True, help="Admin email address")
-    create_parser.add_argument("--password", required=True, help="Admin password (min 8 chars)")
+    create_parser.add_argument("--password", required=False, default=None, help="Admin password (min 8 chars, or via ADMIN_INITIAL_PASSWORD env)")
     create_parser.add_argument("--name", default="System Administrator", help="Admin full name")
 
     args = parser.parse_args()
 
     if args.command == "create":
-        if len(args.password) < 8:
+        password = args.password or os.getenv("ADMIN_INITIAL_PASSWORD")
+        if not password:
+            if sys.stdin.isatty():
+                password = getpass.getpass("Enter admin password (min 8 chars): ").strip()
+            else:
+                password = secrets.token_urlsafe(16)
+                print(f"[NOTICE] No password supplied. Generated secure random password: {password}")
+
+        if len(password) < 8:
             print("[ERROR] Password must be at least 8 characters long.")
             sys.exit(1)
-        asyncio.run(create_admin(args.email, args.password, args.name))
+
+        asyncio.run(create_admin(args.email, password, args.name))
     else:
         parser.print_help()
 

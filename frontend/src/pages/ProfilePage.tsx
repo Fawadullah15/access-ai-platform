@@ -48,7 +48,7 @@ export const ProfilePage: React.FC = () => {
   const [cgpa, setCgpa] = useState<string>('');
   const [skills, setSkills] = useState('');
   const [language, setLanguage] = useState<'en' | 'ur' | 'ps'>('en');
-  const [income, setIncome] = useState<string>('');
+  const [incomeBracket, setIncomeBracket] = useState<string>('');
 
   useEffect(() => {
     async function loadProfile() {
@@ -68,7 +68,7 @@ export const ProfilePage: React.FC = () => {
         setCgpa(p.cgpa ? String(p.cgpa) : '');
         setSkills(p.skills && Array.isArray(p.skills) ? p.skills.join(', ') : '');
         setLanguage(p.preferred_language || 'en');
-        setIncome(p.monthly_household_income ? String(p.monthly_household_income) : '');
+        setIncomeBracket(p.income_bracket || '');
       } catch (err: unknown) {
         if (err instanceof ApiError && err.status === 404) {
           // No profile yet, allow user to fill in fresh form
@@ -130,7 +130,7 @@ export const ProfilePage: React.FC = () => {
         cgpa: cgpa ? parseFloat(cgpa) : null,
         skills: skillsArray,
         preferred_language: language,
-        monthly_household_income: income ? parseFloat(income) : null,
+        income_bracket: (incomeBracket as any) || null,
       };
 
       let updated: Profile;
@@ -357,17 +357,19 @@ export const ProfilePage: React.FC = () => {
             </div>
           </label>
 
-          <label className="field" htmlFor="income">
-            <span>Monthly Household Income (PKR)</span>
-            <div className="input-wrap">
-              <input
-                id="income"
-                type="number"
-                value={income}
-                onChange={(e) => setIncome(e.target.value)}
-                placeholder="e.g. 50000"
-              />
-            </div>
+          <label className="field" htmlFor="incomeBracket">
+            <span>Household Income Range (Optional)</span>
+            <select
+              id="incomeBracket"
+              value={incomeBracket}
+              onChange={(e) => setIncomeBracket(e.target.value)}
+            >
+              <option value="">Select income range</option>
+              <option value="below_40k">Below PKR 40,000 / month</option>
+              <option value="40k_to_80k">PKR 40,000 - 80,000 / month</option>
+              <option value="above_80k">Above PKR 80,000 / month</option>
+              <option value="prefer_not_to_say">Prefer not to say</option>
+            </select>
           </label>
         </div>
 

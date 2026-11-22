@@ -39,7 +39,7 @@ class AssistantService:
                     "field_of_study": prof.field_of_study,
                     "province": prof.province,
                     "cgpa": float(prof.cgpa) if prof.cgpa is not None else None,
-                    "monthly_household_income": prof.monthly_household_income,
+                    "income_bracket": prof.income_bracket,
                     "skills": prof.skills or []
                 }
 

@@ -1,3 +1,4 @@
+import os
 import urllib.request
 import json
 import sys
@@ -80,13 +81,12 @@ def main():
         "province": "Punjab",
         "district": "Lahore",
         "domicile": "Punjab",
-        "monthly_household_income": 45000,
-        "income_bracket": "below_50k",
+        "income_bracket": "40k_to_80k",
         "skills": ["Python", "FastAPI", "React", "TypeScript"],
         "preferred_language": "en"
     })
     assert status in (200, 201), f"Failed profile setup: {prof}"
-    print(f"-> Profile created: {prof['full_name']} | Domicile: {prof['domicile']} | Income: {prof['monthly_household_income']}")
+    print(f"-> Profile created: {prof['full_name']} | Domicile: {prof['domicile']} | Income Bracket: {prof['income_bracket']}")
 
     # 5. Deterministic Eligibility Evaluation
     print("\n[Step 5] Running Deterministic Eligibility Evaluation...")
@@ -127,13 +127,27 @@ def main():
     app_id = track_res["id"]
     print(f"-> Tracked application created (ID: {app_id}, Status: {track_res['status']})")
     
-    # Update status to submitted
+    # Update status to submitted (valid transition: preparing -> submitted)
     status, update_res = request(f"/users/me/applications/{app_id}", method="PUT", token=user_token, data={
         "status": "submitted",
         "submission_date": "2026-11-21"
     })
     assert status == 200 and update_res["status"] == "submitted", f"Failed to update tracker: {update_res}"
     print(f"-> Updated tracker status to: {update_res['status']}")
+
+    # Valid transition: submitted -> withdrawn (terminal)
+    status, withdraw_res = request(f"/users/me/applications/{app_id}", method="PUT", token=user_token, data={
+        "status": "withdrawn"
+    })
+    assert status == 200 and withdraw_res["status"] == "withdrawn"
+    print("-> FSM verified: Transitioned to 'withdrawn'")
+
+    # Invalid transition (FSM rejection): withdrawn -> preparing must fail with HTTP 400
+    status, invalid_res = request(f"/users/me/applications/{app_id}", method="PUT", token=user_token, data={
+        "status": "preparing"
+    })
+    assert status == 400, f"Expected 400 for invalid FSM transition, got {status}"
+    print(f"-> FSM rejection verified: Blocked invalid transition ({invalid_res['detail']})")
 
     # 8. Grounded AI Assistant
     print("\n[Step 8] Testing Grounded AI Assistant with Citations...")
@@ -152,7 +166,7 @@ def main():
     print("\n[Step 9] Testing Admin RBAC, Opportunity Verification & Audit Logs...")
     status, admin_login = request("/auth/login", method="POST", data={
         "email": "admin@accessai.pk",
-        "password": "AdminSecure2026!"
+        "password": os.getenv("ADMIN_INITIAL_PASSWORD", "AdminSecure2026!")
     })
     assert status == 200, f"Failed admin login: {admin_login}"
     admin_token = admin_login["access_token"]
@@ -180,6 +194,9 @@ def main():
     status, audit_logs = request("/admin/opportunities/audit-logs/recent", token=admin_token)
     assert status == 200 and len(audit_logs) > 0, f"Expected audit logs, got: {audit_logs}"
     print(f"-> Audit logs recorded: {len(audit_logs)} events (Latest action: {audit_logs[0]['action']})")
+    assert "from_status" in audit_logs[0]["details"]
+    assert "to_status" in audit_logs[0]["details"]
+    print(f"-> Audit state diff verified: {audit_logs[0]['details']['from_status']} -> {audit_logs[0]['details']['to_status']}")
 
     print("\n==================================================================")
     print("ALL PHASE 2 SYSTEM AUDIT VERIFICATIONS PASSED WITH 100% SUCCESS!")

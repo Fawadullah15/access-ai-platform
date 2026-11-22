@@ -11,21 +11,24 @@
     "application_url": "https://kpitb.gov.pk/scholarships",
     "source_url": "https://kpitb.gov.pk",
     "verification_status": "verified",
-    "last_verified_at": "2026-11-15T00:00:00Z",
+    "last_verified_at": "2026-11-20T10:00:00Z",
     "rules": [
       {
         "rule_type": "min_education",
         "rule_value": {"levels": ["Undergraduate"]},
+        "verbatim_quote": "Applicants must be enrolled as regular full-time students in a 4-year undergraduate degree program (BS CS / SE / AI / IT) at an approved public sector university or institution in KP.",
         "is_mandatory": true
       },
       {
         "rule_type": "allowed_provinces",
         "rule_value": {"provinces": ["Khyber Pakhtunkhwa"]},
+        "verbatim_quote": "The candidate must be a bonafide resident and holder of a valid domicile certificate of Khyber Pakhtunkhwa or merged tribal districts.",
         "is_mandatory": true
       },
       {
         "rule_type": "min_cgpa",
         "rule_value": {"min_cgpa": 3.0},
+        "verbatim_quote": "Candidates must have maintained a minimum Cumulative Grade Point Average (CGPA) of 3.00 out of 4.00 in the most recent semester examination.",
         "is_mandatory": true
       }
     ]
@@ -42,21 +45,24 @@
     "application_url": "https://www.hec.gov.pk/english/services/students/HEC-Need-Based-Scholarships",
     "source_url": "https://www.hec.gov.pk",
     "verification_status": "verified",
-    "last_verified_at": "2026-11-10T00:00:00Z",
+    "last_verified_at": "2026-11-20T10:00:00Z",
     "rules": [
       {
         "rule_type": "min_education",
         "rule_value": {"levels": ["Undergraduate"]},
+        "verbatim_quote": "Financial assistance is awarded to undergraduate degree students admitted on open merit in participating public sector higher education institutions.",
         "is_mandatory": true
       },
       {
         "rule_type": "allowed_countries",
         "rule_value": {"countries": ["Pakistan"]},
+        "verbatim_quote": "Applicant must be a Pakistani national holding valid CNIC or B-form issued by NADRA.",
         "is_mandatory": true
       },
       {
         "rule_type": "max_income",
         "rule_value": {"max_monthly_pkr": 60000},
+        "verbatim_quote": "Eligibility will be determined on the basis of candidate's financial need as confirmed by the Institutional Scholarship Award Committee (family income threshold not exceeding PKR 60,000 per month).",
         "is_mandatory": true
       }
     ]
@@ -73,21 +79,24 @@
     "application_url": "https://peef.punjab.gov.pk/masters-level-scholarships",
     "source_url": "https://peef.punjab.gov.pk",
     "verification_status": "verified",
-    "last_verified_at": "2026-11-01T00:00:00Z",
+    "last_verified_at": "2026-11-20T10:00:00Z",
     "rules": [
       {
         "rule_type": "min_education",
         "rule_value": {"levels": ["Graduate"]},
+        "verbatim_quote": "The student must have passed graduation (BA / B.Sc / B.Com / BS / BBA) examination with at least 60% marks or CGPA 2.5 and must be currently enrolled in a regular Master's or MS degree program.",
         "is_mandatory": true
       },
       {
         "rule_type": "allowed_provinces",
         "rule_value": {"provinces": ["Punjab"]},
+        "verbatim_quote": "Candidate must possess Punjab domicile and be admitted as a full-time regular student in a partner university or degree awarding institution located in Punjab.",
         "is_mandatory": true
       },
       {
         "rule_type": "max_income",
         "rule_value": {"max_monthly_pkr": 50000},
+        "verbatim_quote": "Total monthly household income of parents or guardian from all sources must not exceed PKR 50,000 per month as verified by relevant revenue or salary authorities.",
         "is_mandatory": true
       }
     ]
@@ -104,16 +113,18 @@
     "application_url": "https://systemsltd.com/careers/fresh-graduates",
     "source_url": "https://systemsltd.com",
     "verification_status": "verified",
-    "last_verified_at": "2026-11-18T00:00:00Z",
+    "last_verified_at": "2026-11-20T10:00:00Z",
     "rules": [
       {
         "rule_type": "min_education",
         "rule_value": {"levels": ["Undergraduate", "Graduate"]},
+        "verbatim_quote": "Open to fresh graduates and final-year students completing BS or MS in Computer Science, Software Engineering, or related computing degrees from HEC-recognized universities.",
         "is_mandatory": true
       },
       {
         "rule_type": "required_skills",
         "rule_value": {"skills": ["Python", "Java", "C#", "JavaScript"], "match_all": false},
+        "verbatim_quote": "Candidates must demonstrate sound fundamentals in algorithms, data structures, and object-oriented programming with proficiency in at least one modern language (Python, Java, C#, or JavaScript).",
         "is_mandatory": true
       }
     ]
@@ -130,16 +141,18 @@
     "application_url": "https://nsis.navttc.gov.pk/",
     "source_url": "https://navttc.gov.pk",
     "verification_status": "verified",
-    "last_verified_at": "2026-11-12T00:00:00Z",
+    "last_verified_at": "2026-11-20T10:00:00Z",
     "rules": [
       {
         "rule_type": "min_education",
         "rule_value": {"levels": ["Intermediate", "Undergraduate"]},
+        "verbatim_quote": "Minimum educational qualification required for Hi-Tech computing tracks is Intermediate (F.Sc Pre-Engineering / ICS / General Science / DAE) or equivalent qualification.",
         "is_mandatory": true
       },
       {
         "rule_type": "age_range",
         "rule_value": {"min_age": 18, "max_age": 35},
+        "verbatim_quote": "Pakistani and AJK youth between 18 and 35 years of age on the closing date of application are eligible to apply for Prime Minister's Special Package for Youth Hi-Tech Training.",
         "is_mandatory": true
       }
     ]

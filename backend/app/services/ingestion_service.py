@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime, date, timezone
 from typing import Dict, Any, List
 from urllib.parse import urlparse
-from sqlalchemy import select
+from sqlalchemy import select, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.source import OpportunitySource
@@ -72,10 +72,6 @@ class OpportunityIngestionService:
                 res = await session.execute(stmt)
                 existing = res.scalar_one_or_none()
 
-                if existing:
-                    skipped_count += 1
-                    continue
-
                 provider = item.get("provider", "Official Organization")
                 source_url = item.get("source_url", "https://hec.gov.pk")
                 app_url = item.get("application_url", source_url)
@@ -98,35 +94,58 @@ class OpportunityIngestionService:
                 category_raw = item.get("category", "scholarship").lower()
                 category = "training" if category_raw == "vocational" else category_raw
 
-                # Create opportunity record
-                opp = Opportunity(
-                    id=opp_id,
-                    source_id=source.id,
-                    title=item["title"],
-                    organization=provider,
-                    category=category,
-                    opportunity_type=item.get("funding_type", "fully_funded"),
-                    short_description=item.get("description", "")[:450],
-                    full_description=item.get("description", ""),
-                    funding_amount=item.get("funding_amount"),
-                    application_deadline=deadline_date,
-                    official_application_url=app_url,
-                    official_source_url=source_url,
-                    verification_status=item.get("verification_status", "verified"),
-                    last_verified_at=datetime.now(timezone.utc),
-                    is_active=True
-                )
-                session.add(opp)
-                await session.flush()
+                if existing:
+                    # Update existing opportunity fields
+                    existing.source_id = source.id
+                    existing.title = item["title"]
+                    existing.organization = provider
+                    existing.category = category
+                    existing.opportunity_type = item.get("funding_type", "fully_funded")
+                    existing.short_description = item.get("description", "")[:450]
+                    existing.full_description = item.get("description", "")
+                    existing.funding_amount = item.get("funding_amount")
+                    existing.application_deadline = deadline_date
+                    existing.official_application_url = app_url
+                    existing.official_source_url = source_url
+                    existing.verification_status = item.get("verification_status", "verified")
+                    existing.last_verified_at = datetime.now(timezone.utc)
+                    existing.is_active = True
+                    opp = existing
 
-                # Add rules
+                    # Refresh rules
+                    await session.execute(delete(EligibilityRule).where(EligibilityRule.opportunity_id == opp.id))
+                    await session.flush()
+                else:
+                    # Create opportunity record
+                    opp = Opportunity(
+                        id=opp_id,
+                        source_id=source.id,
+                        title=item["title"],
+                        organization=provider,
+                        category=category,
+                        opportunity_type=item.get("funding_type", "fully_funded"),
+                        short_description=item.get("description", "")[:450],
+                        full_description=item.get("description", ""),
+                        funding_amount=item.get("funding_amount"),
+                        application_deadline=deadline_date,
+                        official_application_url=app_url,
+                        official_source_url=source_url,
+                        verification_status=item.get("verification_status", "verified"),
+                        last_verified_at=datetime.now(timezone.utc),
+                        is_active=True
+                    )
+                    session.add(opp)
+                    await session.flush()
+
+                # Add rules with authentic verbatim citations
                 rules_data = item.get("rules", [])
                 for r in rules_data:
+                    verbatim = r.get("verbatim_quote") or f"Extracted from official requirement notice at {source_url}."
                     rule = EligibilityRule(
                         opportunity_id=opp.id,
                         rule_type=r.get("rule_type"),
                         rule_value=r.get("rule_value", {}),
-                        verbatim_quote=f"Extracted from official requirement notice at {source_url}.",
+                        verbatim_quote=verbatim,
                         is_mandatory=r.get("is_mandatory", True)
                     )
                     session.add(rule)

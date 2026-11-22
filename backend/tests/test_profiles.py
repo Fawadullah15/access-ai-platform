@@ -56,7 +56,7 @@ async def test_profile_creation_for_user_without_initial_profile(client: AsyncCl
         "skills": ["Python", "FastAPI", "React"],
         "interests": ["Machine Learning", "Scholarships"],
         "preferred_language": "ps",
-        "monthly_household_income": 45000
+        "income_bracket": "40k_to_80k"
     }
     create_res = await client.post(
         "/api/v1/users/me/profile",
@@ -70,6 +70,8 @@ async def test_profile_creation_for_user_without_initial_profile(client: AsyncCl
     assert created_data["education_level"] == "Undergraduate"
     assert created_data["province"] == "Khyber Pakhtunkhwa"
     assert created_data["skills"] == ["Python", "FastAPI", "React"]
+    assert created_data["income_bracket"] == "40k_to_80k"
+    assert "monthly_household_income" not in created_data
 
 
 @pytest.mark.asyncio
@@ -165,3 +167,36 @@ async def test_user_isolation_between_accounts(client: AsyncClient):
     # Ensure profiles have different UUIDs and user_ids
     assert res_a.json()["id"] != res_b.json()["id"]
     assert res_a.json()["user_id"] != res_b.json()["user_id"]
+
+
+@pytest.mark.asyncio
+async def test_income_bracket_validation_and_privacy(client: AsyncClient):
+    email = f"income_{uuid.uuid4().hex[:8]}@accessai.pk"
+    token = await get_auth_token(client, email, full_name="Income Test User")
+
+    # Valid bracket: below_40k
+    res_ok = await client.put(
+        "/api/v1/users/me/profile",
+        json={"full_name": "Income Test User", "income_bracket": "below_40k"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.json()["income_bracket"] == "below_40k"
+    assert "monthly_household_income" not in res_ok.json()
+
+    # Valid bracket: prefer_not_to_say
+    res_pnts = await client.put(
+        "/api/v1/users/me/profile",
+        json={"income_bracket": "prefer_not_to_say"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_pnts.status_code == 200
+    assert res_pnts.json()["income_bracket"] == "prefer_not_to_say"
+
+    # Invalid bracket: must be rejected with 422
+    res_invalid = await client.put(
+        "/api/v1/users/me/profile",
+        json={"income_bracket": "over_1_million_unsupported"},
+        headers={"Authorization": f"Bearer {token}"}
+    )
+    assert res_invalid.status_code == 422
