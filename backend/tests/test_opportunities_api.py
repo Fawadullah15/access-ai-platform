@@ -4,6 +4,7 @@ from httpx import AsyncClient
 from datetime import date, timedelta
 from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.models.opportunity import Opportunity
 from app.models.user import User
 from app.core.security import get_password_hash
 from app.services.ingestion_service import OpportunityIngestionService
@@ -25,9 +26,17 @@ async def seed_test_opportunities(db_session: AsyncSession):
         db_session.add(admin)
         await db_session.flush()
 
-    # Import seed opportunities
+    # Import seed opportunities and normalize deadlines relative to date.today()
+    # so integration tests remain deterministic regardless of calendar year.
     seed_path = Path(__file__).resolve().parent.parent.parent / "data" / "seed" / "opportunities.json"
     await OpportunityIngestionService.import_seed_file(db_session, seed_path)
+    expired_hec_id = uuid.UUID("e4b52994-6b21-4f18-a6e3-289b4f9812cc")
+    seeded_opps = (await db_session.execute(select(Opportunity))).scalars().all()
+    for idx, opp in enumerate(seeded_opps):
+        if opp.id == expired_hec_id:
+            opp.application_deadline = date.today() - timedelta(days=30)
+        else:
+            opp.application_deadline = date.today() + timedelta(days=15 + idx * 10)
     await db_session.flush()
 
 
